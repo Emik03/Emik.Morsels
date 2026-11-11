@@ -163,6 +163,7 @@ partial struct SplitSpan<TBody, TSeparator, TStrategy>
 
         Retry:
 
+            // ReSharper disable once RedundantLinebreak
             switch (body.LastIndexOf(sep))
             {
                 case -1:
@@ -320,6 +321,7 @@ partial struct SplitSpan<TBody, TSeparator, TStrategy>
 #else
         Retry:
 
+            // ReSharper disable once RedundantLinebreak
             switch (body.LastIndexOf(single))
             {
                 case -1:

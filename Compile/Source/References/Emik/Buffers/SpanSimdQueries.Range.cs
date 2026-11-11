@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable once CheckNamespace RedundantUsingDirective
+// ReSharper disable once CheckNamespace EmptyNamespace RedundantUsingDirective
 namespace Emik.Morsels;
 #if !NO_SYSTEM_MEMORY
 using static OperatorCaching;

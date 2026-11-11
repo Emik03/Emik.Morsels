@@ -548,6 +548,7 @@ ref struct DefaultInterpolatedStringHandler
             "Expected CultureInfo to not provide a custom formatter"
         );
 
+        // ReSharper disable once RedundantSuppressNullableWarningExpression
         return provider!.GetType() != typeof(CultureInfo) && // optimization to avoid GetFormat in the majority case
             provider.GetFormat(typeof(ICustomFormatter)) != null;
     }
@@ -573,6 +574,7 @@ ref struct DefaultInterpolatedStringHandler
             "An incorrectly written provider said it implemented ICustomFormatter, and then didn't"
         );
 
+        // ReSharper disable once RedundantSuppressNullableWarningExpression
         if (formatter!.Format(format, value, _provider) is { } customFormatted)
             AppendLiteral(customFormatted);
     }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace RedundantCast
+// ReSharper disable CheckNamespace EmptyNamespace RedundantCast
 namespace Emik.Morsels;
 #if !NO_SYSTEM_MEMORY // ReSharper disable once RedundantNameQualifier
 using Unsafe = System.Runtime.CompilerServices.Unsafe;
+
 #pragma warning disable IDE0004
 partial struct Bits<T>
 {

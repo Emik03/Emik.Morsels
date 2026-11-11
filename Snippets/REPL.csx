@@ -3,10 +3,6 @@
 #r "nuget: JetBrains.Annotations"
 #r "nuget: TextCopy"
 #pragma warning disable CS0208
-#define NET10_0
-#define NET100
-#define NET10_0_OR_GREATER
-#define NET100_OR_GREATER
 #define NET9_0_OR_GREATER
 #define NET90_OR_GREATER
 #define NET8_0_OR_GREATER
@@ -924,7 +920,7 @@ public readonly partial struct Primes
     ) =>
         new Enumerable<T, TExternal>(iterable, external, action);
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable once CheckNamespace RedundantUsingDirective
+// ReSharper disable once CheckNamespace EmptyNamespace RedundantUsingDirective
 #if !NO_SYSTEM_MEMORY
 /// <summary>Contains extension methods for fast SIMD operations.</summary>
     /// <summary>Determines whether the type is a numeric primitive.</summary>
@@ -5139,7 +5135,7 @@ public partial struct Bits<T>
             _ => enumerable.TryGetNonEnumeratedCount(out var count) ? count : null,
         };
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace RedundantCast
+// ReSharper disable CheckNamespace EmptyNamespace RedundantCast
 #if !NO_SYSTEM_MEMORY
 #pragma warning disable IDE0004
 public partial struct Bits<T>

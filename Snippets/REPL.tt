@@ -10,10 +10,6 @@
 #r "nuget: JetBrains.Annotations"
 #r "nuget: TextCopy"
 #pragma warning disable CS0208
-#define NET10_0
-#define NET100
-#define NET10_0_OR_GREATER
-#define NET100_OR_GREATER
 #define NET9_0_OR_GREATER
 #define NET90_OR_GREATER
 #define NET8_0_OR_GREATER

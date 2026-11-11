@@ -264,6 +264,7 @@ partial struct SplitSpan<TBody, TSeparator, TStrategy>
             System.Diagnostics.Debug.Assert(!sep.IsEmpty, "separator is non-empty");
         Retry:
 
+            // ReSharper disable once RedundantLinebreak
             switch (body.IndexOf(sep))
             {
                 case -1:
@@ -421,6 +422,7 @@ partial struct SplitSpan<TBody, TSeparator, TStrategy>
 #else
         Retry:
 
+            // ReSharper disable once RedundantLinebreak
             switch (body.IndexOf(single))
             {
                 case -1:

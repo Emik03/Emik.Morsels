@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace EmptyNamespace
 namespace System.Runtime.InteropServices;
-#if NETCOREAPP && !NET8_0_OR_GREATER || ROSLYN // ReSharper disable once RedundantNameQualifier
+#if NETCOREAPP && !NET8_0_OR_GREATER || ROSLYN // ReSharper disable once RedundantNameQualifier RedundantUsingDirective
 using Unsafe = CompilerServices.Unsafe;
 
 /// <summary>The backport of the DrainToImmutable methods for <see cref="ImmutableArray{T}"/>.</summary>

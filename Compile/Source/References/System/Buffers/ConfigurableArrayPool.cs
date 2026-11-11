@@ -12,6 +12,7 @@ sealed partial class ConfigurableArrayPool<T> : ArrayPool<T>
     /// <param name="numberOfBuffers">The number of buffers to store.</param>
     sealed class Bucket(int bufferLength, int numberOfBuffers)
     {
+        // ReSharper disable once InconsistentNaming
         internal readonly int _bufferLength = bufferLength;
 
         readonly T[]?[] _buffers = new T[numberOfBuffers][];
