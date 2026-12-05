@@ -161,10 +161,10 @@ using static System.Runtime.CompilerServices.RuntimeHelpers;
 using static JetBrains.Annotations.CollectionAccessType;
 using static JetBrains.Annotations.CollectionAccessType;
 using static JetBrains.Annotations.CollectionAccessType;
-using SecurityAction = System.Security.Permissions.SecurityAction;
-using SecurityPermissionAttribute = System.Security.Permissions.SecurityPermissionAttribute;
 using static System.Security.Permissions.SecurityAction;
 using static System.Security.Permissions.SecurityPermissionFlag;
+using SecurityAction = System.Security.Permissions.SecurityAction;
+using SecurityPermissionAttribute = System.Security.Permissions.SecurityPermissionAttribute;
 using Buffer = System.Buffer;
 using static JetBrains.Annotations.CollectionAccessType;
 using Substring = System.ReadOnlyMemory<char>;
@@ -3835,12 +3835,15 @@ static class Kvp
         static bool IsCollection([NotNullWhen(true)] MethodInfo? adder, Type type) =>
             adder is not null && type.IsAssignableTo(typeof(ICollection)) && type.GetConstructor([]) is not null;
         [MustUseReturnValue]
+        static int Order(MemberInfo x) =>
+            CustomAttributeExtensions.GetCustomAttribute<JsonPropertyOrderAttribute>(x)?.Order ?? 0;
+        [MustUseReturnValue]
         static string? Description(MemberInfo m)
         {
             const string Comment = "# ";
-            if (m.GetCustomAttribute<DescriptionAttribute>()?.Description is not { } description)
+            if (CustomAttributeExtensions.GetCustomAttribute<DescriptionAttribute>(m)?.Description is not { } desc)
                 return null;
-            var d = description.AsSpan();
+            var d = desc.AsSpan();
             StringBuilder sb = new(Comment.Length + d.Length + 1);
 #if NET9_0_OR_GREATER
             foreach (var range in d.SplitAny(BreakingSearch.GetSpan()[0]))
@@ -3925,7 +3928,8 @@ static class Kvp
                 var type = UnderlyingType(member);
                 var adder = type.GetMethods().FirstOrDefault(IsAdd);
                 var t = IsCollection(adder, type) ? adder.GetParameters()[0].ParameterType : type;
-                var isFlagEnum = type.IsEnum && type.GetCustomAttribute<FlagsAttribute>() is not null;
+                var isFlagEnum = type.IsEnum &&
+                    CustomAttributeExtensions.GetCustomAttribute<FlagsAttribute>(type) is not null;
                 var exReader = Expression.Parameter(typeof(ReadOnlySpan<char>));
                 var exWriter = Expression.Parameter(typeof(T).MakeByRefType());
                 var exTemp = Expression.Variable(t);
@@ -3960,13 +3964,13 @@ static class Kvp
         static ImmutableArray<MemberInfo> MakeMembers()
         {
             const BindingFlags Flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.FlattenHierarchy;
-            var fields = typeof(T).GetFields(Flags);
             var properties = typeof(T).GetProperties(Flags).Where(x => x.GetIndexParameters() is []);
             return
             [
-                ..fields.AsEnumerable<MemberInfo>()
+                ..typeof(T).GetFields(Flags)
+                   .AsEnumerable<MemberInfo>()
                    .Concat(properties)
-                   .OrderBy(x => x.GetCustomAttribute<JsonPropertyOrderAttribute>()?.Order ?? 0)
+                   .OrderBy(Order)
                    .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase),
             ];
         }
@@ -9754,6 +9758,8 @@ public readonly partial struct SplitMemory<TBody, TSeparator, TStrategy>(
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace EmptyNamespace
 #if XNA
+#if ANDROID
+#endif
 /// <summary>The basic wrapper around <see cref="Game"/> that handles letterboxing for a 2D game.</summary>
 [CLSCompliant(false)]
 public abstract partial class Letterboxed2DGame : Game
@@ -9779,8 +9785,8 @@ public abstract partial class Letterboxed2DGame : Game
         Window.AllowUserResizing = true;
 #if !ANDROID
         Window.KeyDown += CheckForBorderlessOrFullScreenBind;
-#endif
         GraphicsDevice.BlendState = BlendState.NonPremultiplied;
+#endif
     }
     /// <summary>Determines whether the game is being played in a desktop environment.</summary>
     [Pure, SupportedOSPlatformGuard("freebsd"), SupportedOSPlatformGuard("linux"), SupportedOSPlatformGuard("macos"),
@@ -13325,7 +13331,7 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
             IsScalar(obj)
                 ? unchecked(_unique--)
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
-                : RuntimeHelpers.GetHashCode(obj);
+                : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
 #else
                 : 0;
 #endif
@@ -15995,7 +16001,9 @@ public partial struct SplitSpan<TBody, TSeparator, TStrategy>
     /// </returns>
     public static T? GetCustomAttribute<T>(this Enum value)
         where T : Attribute =>
-        value.GetType().GetMember($"{value}", BindingFlags.Static | BindingFlags.Public)[0].GetCustomAttribute<T>();
+        CustomAttributeExtensions.GetCustomAttribute<T>(
+            value.GetType().GetMember($"{value}", BindingFlags.Static | BindingFlags.Public)[0]
+        );
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace EmptyNamespace
 #if !NETSTANDARD || NETSTANDARD2_1_OR_GREATER

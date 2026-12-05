@@ -2,7 +2,6 @@
 // ReSharper disable once CheckNamespace EmptyNamespace
 namespace Emik.Morsels;
 #if XNA
-using static Span;
 
 /// <summary>Provides the enumeration over <see cref="GamePad"/> instances.</summary>
 [StructLayout(LayoutKind.Auto)]

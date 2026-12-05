@@ -2,6 +2,10 @@
 // ReSharper disable once CheckNamespace EmptyNamespace
 namespace Emik.Morsels;
 #if XNA
+#if ANDROID
+using Android.Util;
+#endif
+
 /// <summary>The basic wrapper around <see cref="Game"/> that handles letterboxing for a 2D game.</summary>
 [CLSCompliant(false)]
 public abstract partial class Letterboxed2DGame : Game
@@ -30,8 +34,8 @@ public abstract partial class Letterboxed2DGame : Game
         Window.AllowUserResizing = true;
 #if !ANDROID
         Window.KeyDown += CheckForBorderlessOrFullScreenBind;
-#endif
         GraphicsDevice.BlendState = BlendState.NonPremultiplied;
+#endif
     }
 
     /// <summary>Determines whether the game is being played in a desktop environment.</summary>

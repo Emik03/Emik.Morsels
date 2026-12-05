@@ -192,6 +192,7 @@ global using PureAttribute = System.Diagnostics.Contracts.PureAttribute;
         "using static Two;" => "",
         "using static Rent;" => "",
         "using static Span;" => "",
+        "using Android.Util;" => "",
         "using static Peeks;" => "",
         "using static EnumMath;" => "",
         "using static SmallList;" => "",

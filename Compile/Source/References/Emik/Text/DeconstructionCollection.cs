@@ -100,7 +100,7 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
             IsScalar(obj)
                 ? unchecked(_unique--)
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
-                : RuntimeHelpers.GetHashCode(obj);
+                : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
 #else // RuntimeHelpers.GetHashCode eventually calls an external function that I have no idea how to replicate.
                 : 0;
 #endif

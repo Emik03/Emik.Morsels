@@ -13,5 +13,7 @@ static partial class AttributeFromEnumFieldValue
     /// </returns>
     public static T? GetCustomAttribute<T>(this Enum value)
         where T : Attribute =>
-        value.GetType().GetMember($"{value}", BindingFlags.Static | BindingFlags.Public)[0].GetCustomAttribute<T>();
+        CustomAttributeExtensions.GetCustomAttribute<T>(
+            value.GetType().GetMember($"{value}", BindingFlags.Static | BindingFlags.Public)[0]
+        );
 }
