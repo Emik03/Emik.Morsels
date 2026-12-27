@@ -24,7 +24,7 @@ public abstract partial class Letterboxed2DGame : Game
 
         (GraphicsDeviceManager = new(this)
         {
-            SynchronizeWithVerticalRetrace = false,
+            SynchronizeWithVerticalRetrace = true,
             PreferredBackBufferWidth = (int)(Width * ratio * scale),
             PreferredBackBufferHeight = (int)(Height * ratio * scale),
         }).ApplyChanges();
