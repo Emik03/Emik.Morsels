@@ -78,20 +78,19 @@ static partial class StringFactory
     /// <param name="many">The string to concatenate. Use prefixed dashes to trim <paramref name="one"/>.</param>
     /// <returns>The conjugation of all the parameters.</returns>
     [Pure]
-    public static string Conjugate(this int i, string one, string many = "s") =>
-        i is not 1 and not -1 &&
+    public static string Pluralize(this int i, string one, string many = "s") =>
 #if NET7_0_OR_GREATER
-        (many.AsSpan().IndexOfAnyExcept('-') is not -1 and var found ? found : 0)
+        Pluralize<int>(i, one, many);
 #else
-        System.Math.Min(many.TakeWhile(x => x is '-').Count(), one.Length)
-#endif // ReSharper disable once BadPreprocessorIndent
-        is var trim
+        i is not 1 and not -1 &&
+        System.Math.Min(many.TakeWhile(x => x is '-').Count(), one.Length) is var trim
             ? $"{i} {one[..^trim]}{many[trim..]}"
             : $"{i} {one}";
+#endif
 #if NET7_0_OR_GREATER
-    /// <inheritdoc cref="Conjugate(int, string, string)"/>
+    /// <inheritdoc cref="Pluralize"/>
     [Pure]
-    public static string Conjugate<T>(this T i, string one, string many = "s")
+    public static string Pluralize<T>(this T i, string one, string many = "s")
         where T : INumberBase<T>, IComparisonOperators<T, T, bool> =>
         (T.IsZero(i) || T.Abs(i) > T.One) && (many.AsSpan().IndexOfAnyExcept('-') is not -1 and var f ? f : 0) is var tr
             ? $"{i} {one[..^tr]}{many[tr..]}"
@@ -215,18 +214,11 @@ static partial class StringFactory
     public static string Conjoin<T>([InstantHandle] this IEnumerable<T> values, string separator = ", ") =>
         $"{new StringBuilder().AppendMany(values, separator)}";
 
-    /// <summary>Converts the <see cref="Stopwatch"/> to its concise <see cref="string"/> representation.</summary>
-    /// <param name="stopwatch">The <see cref="Stopwatch"/> to convert.</param>
-    /// <returns>The <see cref="string"/> representation of <paramref name="stopwatch"/>.</returns>
-    [Pure]
-    public static string ToConciseString(this Stopwatch? stopwatch) =>
-        stopwatch is null ? "0" : ToConciseString(stopwatch.Elapsed);
-
     /// <summary>Converts the <see cref="TimeSpan"/> to its concise <see cref="string"/> representation.</summary>
     /// <param name="time">The <see cref="TimeSpan"/> to convert.</param>
     /// <returns>The <see cref="string"/> representation of <paramref name="time"/>.</returns>
     [Pure]
-    public static string ToConciseString(this TimeSpan time)
+    public static string ToShortString(this TimeSpan time)
     {
         var sign = time.Ticks < 0 ? "-" : "";
         var ticks = System.Math.Abs(time.Ticks);
@@ -236,8 +228,7 @@ static partial class StringFactory
             0 => "0",
             >= TimeSpan.TicksPerDay * 7 => $"{sign}{ticks / TimeSpan.TicksPerDay}d",
             >= TimeSpan.TicksPerDay => $"{sign}{ticks / TimeSpan.TicksPerDay
-            }d{ticks % TimeSpan.TicksPerDay / TimeSpan.TicksPerHour
-            }h",
+            }d{ticks % TimeSpan.TicksPerDay / TimeSpan.TicksPerHour}h",
             >= TimeSpan.TicksPerHour => $"{sign}{ticks / TimeSpan.TicksPerHour
             }h{ticks % TimeSpan.TicksPerHour / TimeSpan.TicksPerMinute
             }m{ticks % TimeSpan.TicksPerMinute / TimeSpan.TicksPerSecond}s",
@@ -249,19 +240,6 @@ static partial class StringFactory
             _ => $"{sign}{ticks / 10.0}µs",
         };
     }
-
-    /// <summary>Converts the <see cref="Version"/> to its concise <see cref="string"/> representation.</summary>
-    /// <param name="version">The <see cref="Version"/> to convert.</param>
-    /// <returns>The <see cref="string"/> representation of <paramref name="version"/>.</returns>
-    public static string ToConciseString(this Version version) =>
-        version switch
-        {
-            // ReSharper disable once UsePositionalDeconstructionPattern
-            { Minor: <= 0, Build: <= 0, Revision: <= 0 } => $"v{version.Major}",
-            { Build: <= 0, Revision: <= 0 } => $"v{version.Major}.{version.Minor}",
-            { Revision: <= 0 } => $"v{version.Major}.{version.Minor}.{version.Build}",
-            _ => $"v{version.Major}.{version.Minor}.{version.Build}.{version.Revision}",
-        };
 
     /// <summary>Converts the value to a hex <see cref="string"/>.</summary>
     /// <remarks><para>The implementation is based on
@@ -289,10 +267,8 @@ static partial class StringFactory
             for (int i = 0, j = sizeof(T) * 2; i < sizeof(T); i++, j -= 2)
             {
                 var b = ((byte*)&value)[i];
-                var low = b & 0x0f;
-                var high = (b & 0xf0) >> 4;
-                p[j + 1] = *(rh + low);
-                p[j] = *(rh + high);
+                p[j + 1] = *(rh + (b & 0x0f));
+                p[j] = *(rh + ((b & 0xf0) >> 4));
             }
 
         return new(p, 0, sizeof(T) * 2 + 2);
