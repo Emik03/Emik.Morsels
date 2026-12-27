@@ -1,6 +1,6 @@
 ﻿// SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace ClassNeverInstantiated.Global RedundantUsingDirective.Global
 #if !NET452_OR_GREATER && !NETSTANDARD1_4_OR_GREATER && !NETCOREAPP
+// ReSharper disable CheckNamespace ClassNeverInstantiated.Global RedundantUsingDirective.Global
 global using MaybeNullTaskResultAttribute = NullGuard.MaybeNullTaskResultAttribute;
 
 namespace NullGuard;
