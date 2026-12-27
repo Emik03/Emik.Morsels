@@ -98,7 +98,7 @@ static partial class SplitSpanFactory
         in SearchValues<T> separator
     )
         where T : IEquatable<T> =>
-        new(span, In(separator));
+        new(span, OnceMemoryManager<SearchValues<T>>.In(separator));
 
     /// <inheritdoc cref="SplitOn{T}(ReadOnlySpan{T}, ReadOnlySpan{T})"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
@@ -113,7 +113,7 @@ static partial class SplitSpanFactory
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static SplitSpan<T, T, MatchOne> SplitOn<T>(this ReadOnlySpan<T> span, in T separator)
         where T : IEquatable<T> =>
-        new(span, In(separator));
+        new(span, OnceMemoryManager<T>.In(separator));
 
     /// <inheritdoc cref="SplitOn{T}(ReadOnlySpan{T}, ReadOnlySpan{T})"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
@@ -687,10 +687,7 @@ readonly ref partial struct SplitSpan<TBody, TSeparator, TStrategy>(
         if (!e.MoveNext())
             return "";
 
-        ICollection<TBody> ret = [];
-
-        foreach (var next in e.Current)
-            ret.Add(next);
+        ICollection<TBody> ret = [..e.Current];
 
         while (e.MoveNext())
         {
@@ -762,10 +759,7 @@ readonly ref partial struct SplitSpan<TBody, TSeparator, TStrategy>(
         if (GetEnumerator() is var e && !e.MoveNext())
             return [];
 
-        ICollection<TBody> ret = [];
-
-        foreach (var next in e.Current)
-            ret.Add(next);
+        ICollection<TBody> ret = [..e.Current];
 
         while (e.MoveNext())
         {

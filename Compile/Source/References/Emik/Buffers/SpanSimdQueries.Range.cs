@@ -198,7 +198,7 @@ static partial class SpanSimdQueries
         {
             if (typeof(T) == typeof(char))
                 return Unsafe.As<ReadOnlyMemory<ushort>, ReadOnlyMemory<T>>(
-                    ref Unsafe.AsRef(LValue(length.MemoryRange<ushort>()))
+                    ref Unsafe.AsRef(OnceMemoryManager<ReadOnlyMemory<ushort>>.LValue(length.MemoryRange<ushort>()))
                 );
 
             _ = Span(length);

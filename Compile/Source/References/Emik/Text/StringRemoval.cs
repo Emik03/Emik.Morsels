@@ -38,7 +38,7 @@ static partial class StringRemoval
     /// <returns>The parameter <paramref name="str"/>.</returns>
     public static string Pop(this string str, Range range, out string popped)
     {
-        range.GetOffsetAndLength(str.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(str.Length);
         popped = str[range];
         return str.Remove(startIndex, length);
     }
@@ -52,7 +52,7 @@ static partial class StringRemoval
     /// <returns>The parameter <paramref name="str"/>.</returns>
     public static string Remove(this string str, Range range)
     {
-        range.GetOffsetAndLength(str.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(str.Length);
         return str.Remove(startIndex, length);
     }
 
@@ -87,12 +87,14 @@ static partial class StringRemoval
     /// <returns>The parameter <paramref name="builder"/>.</returns>
     public static StringBuilder Pop(this StringBuilder builder, Range range, out string popped)
     {
-        range.GetOffsetAndLength(builder.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(builder.Length);
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
         static void CopyFromStringBuilder(Span<char> span, (StringBuilder Builder, int StartIndex) tuple)
         {
+            var (builder, startIndex) = tuple;
+
             for (var i = 0; i < span.Length; i++)
-                span[i] = tuple.Builder[i + tuple.StartIndex];
+                span[i] = builder[i + startIndex];
         }
 
         popped = string.Create(length, (builder, startIndex), CopyFromStringBuilder);
@@ -116,7 +118,7 @@ static partial class StringRemoval
     /// <returns>The parameter <paramref name="builder"/>.</returns>
     public static StringBuilder Remove(this StringBuilder builder, Range range)
     {
-        range.GetOffsetAndLength(builder.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(builder.Length);
         return builder.Remove(startIndex, length);
     }
 #if !NO_SYSTEM_MEMORY && !NETCOREAPP

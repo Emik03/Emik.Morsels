@@ -222,29 +222,6 @@ static partial class Span
 #endif
     }
 
-    /// <summary>Creates a new <see cref="ReadOnlySpan{T}"/> of length 1 around the specified reference.</summary>
-    /// <typeparam name="T">The type of <paramref name="reference"/>.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static ReadOnlySpan<T> In<T>(in T reference) =>
-#if NET7_0_OR_GREATER
-        new(LValue(Unsafe.AsRef(reference)));
-#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.AsRef(reference), 1);
-#else
-        new([reference]);
-#endif
-    /// <summary>Creates a new reinterpreted <see cref="ReadOnlySpan{T}"/> over the specified reference.</summary>
-    /// <typeparam name="TFrom">The source type.</typeparam>
-    /// <typeparam name="TTo">The destination type.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    public static ReadOnlySpan<TTo> In<TFrom, TTo>(in TFrom reference)
-        where TFrom : struct
-        where TTo : struct =>
-        MemoryMarshal.Cast<TFrom, TTo>(In(reference));
-
     /// <summary>Converts the <see cref="Memory{T}"/> to the <see cref="ReadOnlyMemory{T}"/>.</summary>
     /// <typeparam name="T">The type of memory.</typeparam>
     /// <param name="memory">The memory to convert.</param>
@@ -258,35 +235,6 @@ static partial class Span
     /// <returns>The <see cref="ReadOnlySpan{T}"/> of the parameter <paramref name="span"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static ReadOnlySpan<T> ReadOnly<T>(this Span<T> span) => span;
-
-    /// <summary>Creates a new <see cref="Span{T}"/> of length 1 around the specified reference.</summary>
-    /// <typeparam name="T">The type of <paramref name="reference"/>.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static Span<T> Ref<T>(ref T reference) =>
-#if NET7_0_OR_GREATER
-        new(ref reference);
-#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        MemoryMarshal.CreateSpan(ref reference, 1);
-#else
-        new([reference]);
-#endif
-    /// <summary>Creates a new reinterpreted <see cref="Span{T}"/> over the specified reference.</summary>
-    /// <typeparam name="TFrom">The source type.</typeparam>
-    /// <typeparam name="TTo">The destination type.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    public static Span<TTo> Ref<TFrom, TTo>(ref TFrom reference)
-        where TFrom : struct
-        where TTo : struct =>
-        MemoryMarshal.Cast<TFrom, TTo>(Ref(ref reference));
-
-    /// <summary>Turns the expression into an l-value.</summary>
-    /// <typeparam name="T">The type of value.</typeparam>
-    /// <param name="expression">The value to return.</param>
-    /// <returns>The parameter <paramref name="expression"/> by reference.</returns>
-    public static ref readonly T LValue<T>(in T expression) => ref expression;
 
     /// <summary>Separates the head from the tail of a <see cref="Memory{T}"/>.</summary>
     /// <typeparam name="T">The item in the collection.</typeparam>

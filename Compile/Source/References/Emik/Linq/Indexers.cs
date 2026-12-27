@@ -280,6 +280,30 @@ static partial class Indexers
     public static T? NthLast<T>(this scoped Span<T> span, [NonNegativeValue] int index) =>
         (uint)(index - 1) < (uint)span.Length ? span.UnsafelyIndex(span.Length - index) : default;
 #endif
+    /// <summary>Calculate the start offset and length of range object using a collection length.</summary>
+    /// <param name="range">The <see cref="Range"/> that contains the range of elements.</param>
+    /// <param name="length">
+    /// The length of the collection that the range will be used with.
+    /// <paramref name="length"/> has to be a positive value.
+    /// </param>
+    /// <param name="outOffset">The resulting offset.</param>
+    /// <param name="outLength">The resulting length.</param>
+    /// <returns>Whether the values are set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static bool TryGetOffsetAndLength(this Range range, int length, out int outOffset, out int outLength)
+    {
+        var startIndex = range.Start;
+        var start = startIndex.IsFromEnd ? length - startIndex.Value : startIndex.Value;
+
+        var endIndex = range.End;
+        var end = endIndex.IsFromEnd ? length - endIndex.Value : endIndex.Value;
+
+        outOffset = start;
+        outLength = end - start;
+
+        return unchecked((uint)end <= (uint)length && (uint)start <= (uint)end);
+    }
+
     [Pure]
     static Index IndexStart(Index index, int length) => index.IsFromEnd ? length - index.Value - 1 : index;
 

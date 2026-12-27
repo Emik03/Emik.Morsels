@@ -74,6 +74,27 @@ static partial class EnumeratorToEnumerable
         public bool MoveNext() => enumerator.MoveNext();
     }
 
+    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
+    /// <param name="iterable">The collection of items to go through one-by-one.</param>
+    public static void Enumerate([InstantHandle] this IEnumerable? iterable)
+    {
+        if (iterable is null)
+            return;
+
+        foreach (var _ in iterable) { }
+    }
+
+    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
+    /// <typeparam name="T">The type of iterator.</typeparam>
+    /// <param name="iterable">The collection of items to go through one-by-one.</param>
+    public static void Enumerate<T>([InstantHandle] this IEnumerable<T>? iterable)
+    {
+        if (iterable is null)
+            return;
+
+        foreach (var _ in iterable) { }
+    }
+
     /// <summary>Wraps the enumerator inside an <see cref="IEnumerable{T}"/>.</summary>
     /// <param name="enumerator">The enumerator to encapsulate.</param>
     /// <returns>
