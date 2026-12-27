@@ -140,14 +140,6 @@ global using System.Xml.Serialization;
 global using System.Xml.XPath;
 global using System.Xml.Xsl;
 global using System.Xml.Xsl.Runtime;
-global using CommunityToolkit.HighPerformance;
-global using CommunityToolkit.HighPerformance.Buffers;
-global using CommunityToolkit.HighPerformance.Buffers.Views;
-global using CommunityToolkit.HighPerformance.Enumerables;
-global using CommunityToolkit.HighPerformance.Helpers;
-global using CommunityToolkit.HighPerformance.Memory;
-global using CommunityToolkit.HighPerformance.Memory.Views;
-global using CommunityToolkit.HighPerformance.Streams;
 global using JetBrains.Annotations;
 global using ComptimeString = System.Buffers.SearchValues<char>;
 global using DisallowNullAttribute = System.Diagnostics.CodeAnalysis.DisallowNullAttribute;
@@ -1076,7 +1068,7 @@ public readonly partial struct Primes
             var replacement = new T[System.Math.Max(length.RoundUpToPowerOf2(), s_initialCapacity / Unsafe.SizeOf<T>())];
             Span<T> span = replacement;
             original.CopyTo(span);
-            Populate(span.UnsafelySkip(original.Length - (!original.IsEmpty).ToByte()));
+            Populate(span.UnsafelySkip(original.Length - (original.IsEmpty ? 0 : 1)));
             s_values = replacement;
             return span.UnsafelyTake(length);
         }
@@ -14947,7 +14939,7 @@ public partial struct Bits<T>
 /// <summary>Provides methods to convert instances to a <see cref="string"/>.</summary>
     const RegexOptions Options = RegexOptions.Multiline | RegexOptions.Compiled;
 #if NET8_0_OR_GREATER
-    static readonly OnceMemoryManager<SearchValues<char>> s_slashes = new(SearchValues.Create(@"/\"));
+    static readonly OnceMemoryManager<SearchValues<char>> s_slashes = new(SearchValues.Create("/\\"));
 #endif
 #pragma warning disable SYSLIB1045
     static readonly Regex
@@ -15044,7 +15036,7 @@ public partial struct Bits<T>
             : Path.GetFileName(path).Trim() ?? "";
 #else
             ? default
-            : path.SplitOnAny(@"/\".AsMemory()).Last.Trim();
+            : path.SplitOnAny("/\\".AsMemory()).Last.Trim();
 #endif
     /// <summary>Creates the prettified form of the string.</summary>
     /// <remarks><para>

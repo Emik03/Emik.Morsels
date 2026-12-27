@@ -14,7 +14,7 @@ static partial class StringFactory
 {
     const RegexOptions Options = RegexOptions.Multiline | RegexOptions.Compiled;
 #if NET8_0_OR_GREATER
-    static readonly OnceMemoryManager<SearchValues<char>> s_slashes = new(SearchValues.Create(@"/\"));
+    static readonly OnceMemoryManager<SearchValues<char>> s_slashes = new(SearchValues.Create("/\\"));
 #endif
 #pragma warning disable SYSLIB1045
     static readonly Regex
@@ -117,7 +117,7 @@ static partial class StringFactory
             : Path.GetFileName(path).Trim() ?? "";
 #else
             ? default
-            : path.SplitOnAny(@"/\".AsMemory()).Last.Trim();
+            : path.SplitOnAny("/\\".AsMemory()).Last.Trim();
 #endif
     /// <summary>Creates the prettified form of the string.</summary>
     /// <remarks><para>

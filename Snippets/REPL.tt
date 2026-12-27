@@ -35,7 +35,6 @@
 <# /*
 Load all:
 (
-    typeof(CommunityToolkit.HighPerformance.Box<>),
     typeof(JetBrains.Annotations.PureAttribute),
     typeof(Microsoft.Extensions.DependencyInjection.ActivatorUtilities)
 )
@@ -166,14 +165,6 @@ global using System.Xml.Serialization;
 global using System.Xml.XPath;
 global using System.Xml.Xsl;
 global using System.Xml.Xsl.Runtime;
-global using CommunityToolkit.HighPerformance;
-global using CommunityToolkit.HighPerformance.Buffers;
-global using CommunityToolkit.HighPerformance.Buffers.Views;
-global using CommunityToolkit.HighPerformance.Enumerables;
-global using CommunityToolkit.HighPerformance.Helpers;
-global using CommunityToolkit.HighPerformance.Memory;
-global using CommunityToolkit.HighPerformance.Memory.Views;
-global using CommunityToolkit.HighPerformance.Streams;
 global using JetBrains.Annotations;
 global using ComptimeString = System.Buffers.SearchValues<char>;
 global using DisallowNullAttribute = System.Diagnostics.CodeAnalysis.DisallowNullAttribute;

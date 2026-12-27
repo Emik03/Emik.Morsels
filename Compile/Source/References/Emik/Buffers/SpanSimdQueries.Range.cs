@@ -182,7 +182,7 @@ static partial class SpanSimdQueries
             var replacement = new T[System.Math.Max(length.RoundUpToPowerOf2(), s_initialCapacity / Unsafe.SizeOf<T>())];
             Span<T> span = replacement;
             original.CopyTo(span);
-            Populate(span.UnsafelySkip(original.Length - (!original.IsEmpty).ToByte()));
+            Populate(span.UnsafelySkip(original.Length - (original.IsEmpty ? 0 : 1)));
             s_values = replacement;
             return span.UnsafelyTake(length);
         }
