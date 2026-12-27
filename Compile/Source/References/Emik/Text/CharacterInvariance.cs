@@ -5,6 +5,43 @@ namespace Emik.Morsels;
 /// <summary>Provides extension methods for <see cref="char"/>.</summary>
 static partial class CharacterInvariance
 {
+#if NET6_0_OR_GREATER
+    /// <inheritdoc cref="char.IsAscii(char)"/>
+    [Pure]
+    public static bool IsAscii(this char c) => char.IsAscii(c);
+
+    /// <inheritdoc cref="char.IsAsciiDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiDigit(this char c) => char.IsAsciiDigit(c);
+
+    /// <inheritdoc cref="char.IsAsciiHexDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigit(this char c) => char.IsAsciiHexDigit(c);
+
+    /// <inheritdoc cref="char.IsAsciiHexDigitLower(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigitLower(this char c) => char.IsAsciiHexDigitLower(c);
+
+    /// <inheritdoc cref="char.IsAsciiHexDigitUpper(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigitUpper(this char c) => char.IsAsciiHexDigitUpper(c);
+
+    /// <inheritdoc cref="char.IsAsciiLetter(char)"/>
+    [Pure]
+    public static bool IsAsciiLetter(this char c) => char.IsAsciiLetter(c);
+
+    /// <inheritdoc cref="char.IsAsciiLetterLower(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterLower(this char c) => char.IsAsciiLetterLower(c);
+
+    /// <inheritdoc cref="char.IsAsciiLetterOrDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterOrDigit(this char c) => char.IsAsciiLetterOrDigit(c);
+
+    /// <inheritdoc cref="char.IsAsciiLetterUpper(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterUpper(this char c) => char.IsAsciiLetterUpper(c);
+#endif
     /// <inheritdoc cref="char.IsControl(char)"/>
     [Pure]
     public static bool IsControl(this char c) => char.IsControl(c);
@@ -48,7 +85,7 @@ static partial class CharacterInvariance
     /// </returns>
     [Pure]
     public static bool IsNullOrWhitespace([NotNullWhen(false)] this string? value) =>
-        value?.All(char.IsWhiteSpace) != false;
+        value?.All(char.IsWhiteSpace) is not false;
 #else
     /// <inheritdoc cref="string.IsNullOrWhiteSpace(string)"/>
     [Pure]
