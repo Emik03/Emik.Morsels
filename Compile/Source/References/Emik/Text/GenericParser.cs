@@ -3,6 +3,7 @@
 namespace Emik.Morsels;
 
 /// <summary>Provides extension methods to convert representations of text into destination types.</summary>
+// ReSharper disable RedundantNameQualifier
 static partial class GenericParser
 {
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
@@ -49,129 +50,129 @@ static partial class GenericParser
 #if NET7_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s)
+    public static T? IParse<T>(this string? s)
         where T : IParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, IFormatProvider? provider)
+    public static T? IParse<T>(this string? s, IFormatProvider? provider)
         where T : IParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     // ReSharper disable OutParameterValueIsAlwaysDiscarded.Global
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, out bool success)
+    public static T? IParse<T>(this string? s, out bool success)
         where T : IParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this string? s, IFormatProvider? provider, out bool success)
         where T : IParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #if NET8_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s)
         where T : IUtf8SpanParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
         where T : IUtf8SpanParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, out bool success)
         where T : IUtf8SpanParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider, out bool success)
         where T : IUtf8SpanParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s)
         where T : ISpanParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
         where T : ISpanParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, out bool success)
         where T : ISpanParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider, out bool success)
         where T : ISpanParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this string? s)
+    public static T? ParseOrNull<T>(this string? s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
 #if !NO_SYSTEM_MEMORY
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? ParseOrNull<T>(this scoped ReadOnlySpan<byte> s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this scoped ReadOnlySpan<char> s)
+    public static T? ParseOrNull<T>(this scoped ReadOnlySpan<char> s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
 #endif
 #if NET7_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this string? s)
+    public static T? IParseOrNull<T>(this string? s)
         where T : struct, IParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this string? s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this string? s, IFormatProvider? provider)
         where T : struct, IParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #if NET8_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<byte> s)
         where T : struct, IUtf8SpanParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
         where T : struct, IUtf8SpanParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<char> s)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<char> s)
         where T : struct, ISpanParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
 
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
         where T : struct, ISpanParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #endif
@@ -259,21 +260,24 @@ static partial class GenericParser
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParse is not null, "s_byteParse must be initialized");
+            b = s_byteParse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseEnumInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParseEnum is not null, "s_byteParseEnum must be initialized");
+            b = s_byteParseEnum(s, true, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseNumberInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParseNumber is not null, "s_byteParseNumber must be initialized");
+            b = s_byteParseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 
@@ -287,21 +291,24 @@ static partial class GenericParser
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_charParse is not null, "s_charParse must be initialized");
+            b = s_charParse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseEnumInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_charParseEnum is not null, "s_charParseEnum must be initialized");
+            b = s_charParseEnum(s, true, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseNumberInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_charParseNumber is not null, "s_charParseNumber must be initialized");
+            b = s_charParseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 #endif
@@ -315,21 +322,24 @@ static partial class GenericParser
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseInvoker(in string? s, out bool b)
         {
-            b = s_parse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_parse is not null, "s_parse must be initialized");
+            b = s_parse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseEnumInvoker(in string? s, out bool b)
         {
-            b = s_parseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_parseEnum is not null, "s_parseEnum must be initialized");
+            b = s_parseEnum(s, true, out var result);
             return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseNumberInvoker(in string? s, out bool b)
         {
-            b = s_parseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_parseNumber is not null, "s_parseNumber must be initialized");
+            b = s_parseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 

@@ -168,6 +168,7 @@ using Substring = System.ReadOnlyMemory<char>;
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace
 /// <summary>Provides extension methods to convert representations of text into destination types.</summary>
+// ReSharper disable RedundantNameQualifier
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static T? Parse<T>(this string? s) => Parse<T>(s, out _);
@@ -208,115 +209,115 @@ using Substring = System.ReadOnlyMemory<char>;
 #if NET7_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s)
+    public static T? IParse<T>(this string? s)
         where T : IParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, IFormatProvider? provider)
+    public static T? IParse<T>(this string? s, IFormatProvider? provider)
         where T : IParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, out bool success)
+    public static T? IParse<T>(this string? s, out bool success)
         where T : IParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this string? s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this string? s, IFormatProvider? provider, out bool success)
         where T : IParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #if NET8_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s)
         where T : IUtf8SpanParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
         where T : IUtf8SpanParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, out bool success)
         where T : IUtf8SpanParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider, out bool success)
         where T : IUtf8SpanParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s)
         where T : ISpanParsable<T> =>
-        Into<T>(s, out _);
+        IParse<T>(s, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
         where T : ISpanParsable<T> =>
-        Into<T>(s, provider, out _);
+        IParse<T>(s, provider, out _);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, out bool success)
         where T : ISpanParsable<T> =>
         (success = T.TryParse(s, CultureInfo.InvariantCulture, out var result)) ? result : default;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? Into<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider, out bool success)
+    public static T? IParse<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider, out bool success)
         where T : ISpanParsable<T> =>
         (success = T.TryParse(s, provider, out var result)) ? result : default;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this string? s)
+    public static T? ParseOrNull<T>(this string? s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
 #if !NO_SYSTEM_MEMORY
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? ParseOrNull<T>(this scoped ReadOnlySpan<byte> s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryParse<T>(this scoped ReadOnlySpan<char> s)
+    public static T? ParseOrNull<T>(this scoped ReadOnlySpan<char> s)
         where T : struct =>
         Parse<T>(s, out var success) is var value && success ? value : null;
 #endif
 #if NET7_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this string? s)
+    public static T? IParseOrNull<T>(this string? s)
         where T : struct, IParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this string? s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this string? s, IFormatProvider? provider)
         where T : struct, IParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #if NET8_0_OR_GREATER
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<byte> s)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<byte> s)
         where T : struct, IUtf8SpanParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<byte> s, IFormatProvider? provider)
         where T : struct, IUtf8SpanParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #endif
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<char> s)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<char> s)
         where T : struct, ISpanParsable<T> =>
         T.TryParse(s, CultureInfo.InvariantCulture, out var result) ? result : null;
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static T? TryInto<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
+    public static T? IParseOrNull<T>(this scoped ReadOnlySpan<char> s, IFormatProvider? provider)
         where T : struct, ISpanParsable<T> =>
         T.TryParse(s, provider, out var result) ? result : null;
 #endif
@@ -382,19 +383,22 @@ using Substring = System.ReadOnlyMemory<char>;
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParse is not null, "s_byteParse must be initialized");
+            b = s_byteParse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseEnumInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParseEnum is not null, "s_byteParseEnum must be initialized");
+            b = s_byteParseEnum(s, true, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ByteParseNumberInvoker(in ReadOnlySpan<byte> s, out bool b)
         {
-            b = s_byteParseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_byteParseNumber is not null, "s_byteParseNumber must be initialized");
+            b = s_byteParseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
@@ -406,19 +410,22 @@ using Substring = System.ReadOnlyMemory<char>;
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_charParse is not null, "s_charParse must be initialized");
+            b = s_charParse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseEnumInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_charParseEnum is not null, "s_charParseEnum must be initialized");
+            b = s_charParseEnum(s, true, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? CharParseNumberInvoker(in ReadOnlySpan<char> s, out bool b)
         {
-            b = s_charParseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_charParseNumber is not null, "s_charParseNumber must be initialized");
+            b = s_charParseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
 #endif
@@ -431,19 +438,22 @@ using Substring = System.ReadOnlyMemory<char>;
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseInvoker(in string? s, out bool b)
         {
-            b = s_parse!(s, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_parse is not null, "s_parse must be initialized");
+            b = s_parse(s, CultureInfo.InvariantCulture, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseEnumInvoker(in string? s, out bool b)
         {
-            b = s_parseEnum!(s, true, out var result);
+            System.Diagnostics.Debug.Assert(s_parseEnum is not null, "s_parseEnum must be initialized");
+            b = s_parseEnum(s, true, out var result);
             return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
         static T? ParseNumberInvoker(in string? s, out bool b)
         {
-            b = s_parseNumber!(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
+            System.Diagnostics.Debug.Assert(s_parseNumber is not null, "s_parseNumber must be initialized");
+            b = s_parseNumber(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var result);
             return result;
         }
         [Pure]
@@ -3741,11 +3751,6 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
         range.GetOffsetAndLength(builder.Length, out var startIndex, out var length);
         return builder.Remove(startIndex, length);
     }
-    /// <summary>Creates the <see cref="StringBuilder"/> around the provided <see cref="string"/>.</summary>
-    /// <param name="str">The <see cref="string"/> to create the <see cref="StringBuilder"/> around.</param>
-    /// <returns>The <see cref="StringBuilder"/> of the parameter <paramref name="str"/>.</returns>
-    [Pure]
-    public static StringBuilder ToBuilder(this string? str) => new(str);
 #if !NO_SYSTEM_MEMORY && !NETCOREAPP
     /// <inheritdoc cref="string.Trim()"/>
     public static Memory<char> Trim(this Memory<char> memory) => memory.TrimStart().TrimEnd();
@@ -8181,134 +8186,6 @@ public sealed class FrameRateCounter(Game game, SpriteFont font, SpriteBatch bat
     /// <returns>The <see cref="IComparer{T}"/> that wraps the parameter <paramref name="comparer"/>.</returns>
     public static IEqualityComparer<T> Equating<T>(Func<T?, T?, bool> comparer, Func<T, int>? hashCode = null) =>
         new Equated<T>(comparer, hashCode ?? Equated<T>.Default);
-// SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace UsePositionalDeconstructionPattern
-/// <summary>Methods that deconstructs <see cref="Version"/> instances.</summary>
-    /// <summary>Deconstructs this instance into the major version.</summary>
-    /// <remarks><para>
-    /// If the passed in value is <see langword="null"/>, all out parameters are zero-initialized.
-    /// </para></remarks>
-    /// <param name="version">The <see cref="Version"/> to deconstruct.</param>
-    /// <param name="major">The resulting major version.</param>
-    public static void Deconstruct(this Version? version, [NonNegativeValue] out int major) =>
-        major = version?.Major ?? 0;
-    /// <summary>Deconstructs this instance into the major and minor versions.</summary>
-    /// <remarks><para>
-    /// If the passed in value is <see langword="null"/>, all out parameters are zero-initialized.
-    /// </para></remarks>
-    /// <param name="version">The <see cref="Version"/> to deconstruct.</param>
-    /// <param name="major">The resulting major version.</param>
-    /// <param name="minor">The resulting minor version.</param>
-    public static void Deconstruct(
-        this Version? version,
-        [NonNegativeValue] out int major,
-        [NonNegativeValue] out int minor
-    )
-    {
-        if (version is { Major: var maj, Minor: var min })
-        {
-            major = maj;
-            minor = min;
-            return;
-        }
-        major = 0;
-        minor = 0;
-    }
-    /// <summary>Deconstructs this instance into the major, minor, and build versions.</summary>
-    /// <remarks><para>
-    /// If the passed in value is <see langword="null"/>, all out parameters are zero-initialized.
-    /// </para></remarks>
-    /// <param name="version">The <see cref="Version"/> to deconstruct.</param>
-    /// <param name="major">The resulting major version.</param>
-    /// <param name="minor">The resulting minor version.</param>
-    /// <param name="build">The resulting build version.</param>
-    public static void Deconstruct(
-        this Version? version,
-        [NonNegativeValue] out int major,
-        [NonNegativeValue] out int minor,
-        [NonNegativeValue] out int build
-    )
-    {
-        if (version is { Major: var maj, Minor: var min, Build: var bui })
-        {
-            major = maj;
-            minor = min;
-            build = bui;
-            return;
-        }
-        major = 0;
-        minor = 0;
-        build = 0;
-    }
-    /// <summary>Deconstructs this instance into the major, minor, build, and revision versions.</summary>
-    /// <remarks><para>
-    /// If the passed in value is <see langword="null"/>, all out parameters are zero-initialized.
-    /// </para></remarks>
-    /// <param name="version">The <see cref="Version"/> to deconstruct.</param>
-    /// <param name="major">The resulting major version.</param>
-    /// <param name="minor">The resulting minor version.</param>
-    /// <param name="build">The resulting build version.</param>
-    /// <param name="revision">The resulting revision version.</param>
-    public static void Deconstruct(
-        this Version? version,
-        [NonNegativeValue] out int major,
-        [NonNegativeValue] out int minor,
-        [NonNegativeValue] out int build,
-        [NonNegativeValue] out int revision
-    )
-    {
-        if (version is { Major: var maj, Minor: var min, Build: var bui, Revision: var rev })
-        {
-            major = maj;
-            minor = min;
-            build = bui;
-            revision = rev;
-            return;
-        }
-        major = 0;
-        minor = 0;
-        build = 0;
-        revision = 0;
-    }
-    /// <summary>
-    /// Deconstructs this instance into the major, minor, build, major revision, and minor revision versions.
-    /// </summary>
-    /// <remarks><para>
-    /// If the passed in value is <see langword="null"/>, all out parameters are zero-initialized.
-    /// </para></remarks>
-    /// <param name="version">The <see cref="Version"/> to deconstruct.</param>
-    /// <param name="major">The resulting major version.</param>
-    /// <param name="minor">The resulting minor version.</param>
-    /// <param name="build">The resulting build version.</param>
-    /// <param name="majorRevision">The resulting major revision version.</param>
-    /// <param name="minorRevision">The resulting minor revision version.</param>
-    public static void Deconstruct(
-        this Version? version,
-        [NonNegativeValue] out int major,
-        [NonNegativeValue] out int minor,
-        [NonNegativeValue] out int build,
-        [NonNegativeValue] out int majorRevision,
-        [NonNegativeValue] out int minorRevision
-    )
-    {
-        if (version is
-        {
-            Major: var maj, Minor: var min, Build: var bui, MajorRevision: var majRev, MinorRevision: var minRev,
-        })
-        {
-            major = maj;
-            minor = min;
-            build = bui;
-            majorRevision = majRev;
-            minorRevision = minRev;
-            return;
-        }
-        major = 0;
-        minor = 0;
-        build = 0;
-        majorRevision = 0;
-        minorRevision = 0;
-    }
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable CheckNamespace EmptyNamespace RedundantNameQualifier RedundantUsingDirective UseSymbolAlias
 #if !NO_SYSTEM_MEMORY
@@ -13944,16 +13821,16 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
         switch (value)
         {
             case not null when value.GetType().GetCustomAttributes().Any(IsChoiceAttribute): return value.ToString();
-            case nint or nuint or null or DictionaryEntry or DeconstructionCollection or IConvertible: return value;
+            case Type x: return x.ToString();
+            case Pointer x: return ToHexString(x);
+            case JsonNode x: return x.ToJsonString();
+            case Version x: return x.ToShortString();
+            case Exception { Message: var x }: return x;
 #if !NO_SYSTEM_MEMORY
             case Memory<char> m: return m.ToString();
             case ReadOnlyMemory<char> m: return m.ToString();
 #endif
-            case Type x: return x.ToString();
-            case Pointer x: return ToHexString(x);
-#if !NO_SYSTEM_MEMORY
-            case Version x: return x.ToShortString();
-#endif
+            case nint or nuint or null or DictionaryEntry or DeconstructionCollection or IConvertible: return value;
             case IDictionary x when DeconstructionDictionary.TryCollect(x, str, ref visit, out var dictionary, seen):
                 return Ok(dictionary, out any);
             case IDictionary: goto default;
@@ -14050,14 +13927,14 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
             true => "true",
             false => "false",
             DeconstructionCollection x => x.Simplify(),
-#if !NO_SYSTEM_MEMORY
+            Exception { Message: var x } => x,
+            JsonNode x => x.ToJsonString(),
             Version x => x.ToShortString(),
-#endif
             Pointer x => ToHexString(x),
-            Type x => x.ToString(),
             nuint x => x.ToHexString(),
             nint x => x.ToHexString(),
             string x => ToString(x),
+            Type x => x.ToString(),
             IConvertible => value,
             _ => ToString(value),
         };
@@ -14478,7 +14355,6 @@ static class GamePadStateExtensions
 #endif
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable CheckNamespace EmptyNamespace RedundantNameQualifier UseSymbolAlias
-#if !NO_SYSTEM_MEMORY
 /// <summary>Provides methods to turn <see cref="Version"/> into a <see cref="string"/>.</summary>
     /// <summary>Gets the short display form of the version.</summary>
     /// <param name="version">The <see cref="Version"/> to convert.</param>
@@ -14486,18 +14362,36 @@ static class GamePadStateExtensions
     /// <returns>The full name of the parameter <paramref name="version"/>.</returns>
     [Pure]
     public static string ToShortString(this Version? version, string? prefix = "v")
+#if NO_SYSTEM_MEMORY
+        =>
+            version is not { Major: var major, Minor: var minor, Build: var build, Revision: var revision }
+                ? $"{prefix}0"
+                : 0 switch
+                {
+                    _ when revision > 0 => $"{prefix}{major}.{minor}.{build}.{revision}",
+                    _ when build > 0 => $"{prefix}{major}.{minor}.{build}",
+                    _ when minor > 0 => $"{prefix}{major}.{minor}",
+                    _ => $"{prefix}{major}",
+                };
+#else
     {
-        var (major, minor, build, revision) = version;
-        var length = (prefix?.Length ?? 0) +
+        if (version is not { Major: var major, Minor: var minor, Build: var build, Revision: var revision })
+            return $"{prefix}0";
+        var pre = prefix.AsSpan();
+        var length = pre.Length +
             major.DigitCount() +
-            (revision > 0 ? minor.DigitCount() + build.DigitCount() + revision.DigitCount() + 3 :
-                build > 0 ? minor.DigitCount() + build.DigitCount() + 2 :
-                minor > 0 ? minor.DigitCount() + 1 : 0);
+            0 switch
+            {
+                _ when revision > 0 => minor.DigitCount() + build.DigitCount() + revision.DigitCount() + 3,
+                _ when build > 0 => minor.DigitCount() + build.DigitCount() + 2,
+                _ when minor > 0 => minor.DigitCount() + 1,
+                _ => 0,
+            };
         Span<char> span = stackalloc char[length];
-        Format(span, version, prefix);
+        Format(span, version, pre);
         return span.ToString();
     }
-    static void Format(scoped Span<char> span, Version? version, string? prefix)
+    static void Format(scoped Span<char> span, Version? version, scoped ReadOnlySpan<char> prefix)
     {
         static void PushLast([NonNegativeValue] int next, scoped ref Span<char> span)
         {
@@ -14511,28 +14405,28 @@ static class GamePadStateExtensions
             span[0] = '.';
             span = span.UnsafelySkip(1);
         }
-        var length = prefix?.Length ?? 0;
-        prefix.AsSpan().CopyTo(span);
+        var length = prefix.Length;
+        prefix.CopyTo(span);
         span = span.UnsafelySkip(length);
         switch (version)
         {
-            case (var major, var minor, var build, > 0 and var revision):
+            case { Major: var major, Minor: var minor, Build: var build, Revision: > 0 and var revision }:
                 Push(major, ref span);
                 Push(minor, ref span);
                 Push(build, ref span);
                 PushLast(revision, ref span);
                 break;
-            case (var major, var minor, > 0 and var build):
+            case { Major: var major, Minor: var minor, Build: > 0 and var build }:
                 Push(major, ref span);
                 Push(minor, ref span);
                 PushLast(build, ref span);
                 break;
-            case (var major, > 0 and var minor):
+            case { Major: var major, Minor: > 0 and var minor }:
                 Push(major, ref span);
                 PushLast(minor, ref span);
                 break;
-            default:
-                PushLast(version?.Major ?? 0, ref span);
+            case { Major: var major }:
+                PushLast(major, ref span);
                 break;
         }
         System.Diagnostics.Debug.Assert(span.IsEmpty, $"span is drained and not {span.Length} characters long");
@@ -14702,6 +14596,35 @@ public abstract class FixedGenerator(
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace
 /// <summary>Provides extension methods for <see cref="char"/>.</summary>
+#if NET6_0_OR_GREATER
+    /// <inheritdoc cref="char.IsAscii(char)"/>
+    [Pure]
+    public static bool IsAscii(this char c) => char.IsAscii(c);
+    /// <inheritdoc cref="char.IsAsciiDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiDigit(this char c) => char.IsAsciiDigit(c);
+    /// <inheritdoc cref="char.IsAsciiHexDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigit(this char c) => char.IsAsciiHexDigit(c);
+    /// <inheritdoc cref="char.IsAsciiHexDigitLower(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigitLower(this char c) => char.IsAsciiHexDigitLower(c);
+    /// <inheritdoc cref="char.IsAsciiHexDigitUpper(char)"/>
+    [Pure]
+    public static bool IsAsciiHexDigitUpper(this char c) => char.IsAsciiHexDigitUpper(c);
+    /// <inheritdoc cref="char.IsAsciiLetter(char)"/>
+    [Pure]
+    public static bool IsAsciiLetter(this char c) => char.IsAsciiLetter(c);
+    /// <inheritdoc cref="char.IsAsciiLetterLower(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterLower(this char c) => char.IsAsciiLetterLower(c);
+    /// <inheritdoc cref="char.IsAsciiLetterOrDigit(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterOrDigit(this char c) => char.IsAsciiLetterOrDigit(c);
+    /// <inheritdoc cref="char.IsAsciiLetterUpper(char)"/>
+    [Pure]
+    public static bool IsAsciiLetterUpper(this char c) => char.IsAsciiLetterUpper(c);
+#endif
     /// <inheritdoc cref="char.IsControl(char)"/>
     [Pure]
     public static bool IsControl(this char c) => char.IsControl(c);
@@ -14738,7 +14661,7 @@ public abstract class FixedGenerator(
     /// </returns>
     [Pure]
     public static bool IsNullOrWhitespace([NotNullWhen(false)] this string? value) =>
-        value?.All(char.IsWhiteSpace) != false;
+        value?.All(char.IsWhiteSpace) is not false;
 #else
     /// <inheritdoc cref="string.IsNullOrWhiteSpace(string)"/>
     [Pure]
@@ -15196,7 +15119,11 @@ public partial struct Bits<T>
             return accumulator;
         }
 #endif
-        return expression?.Collapse().SplitSpanLines().Aggregate(prefix.ToBuilder(), Accumulator).Trim().ToString();
+        return expression?.Collapse()
+           .SplitSpanLines()
+           .Aggregate(new StringBuilder(prefix), Accumulator)
+           .Trim()
+           .ToString();
 #endif
     }
     /// <summary>Converts a number to an ordinal.</summary>
