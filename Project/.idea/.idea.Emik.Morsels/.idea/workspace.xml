@@ -46,7 +46,6 @@
     <setting file="file:///media/f/RiderProjects/Emik.Morsels/Compile/Source/References/Emik/Linq/Collected.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file:///media/f/RiderProjects/Emik.Morsels/Compile/Source/References/Emik/Numerics/Primes.cs" root0="FORCE_HIGHLIGHTING" />
     <setting file="file:///media/f/RiderProjects/Emik.Morsels/Compile/Source/References/System/Collections/Immutable/ImmutableArrayBuilderDrainToImmutable.cs" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:///Dummy.cs" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="ProblemsViewState">
     <option name="selectedTabId" value="SWEA" />
