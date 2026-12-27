@@ -3234,7 +3234,6 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
         new([reference]);
 #endif
     /// <summary>Turns the expression into an l-value.</summary>
-    /// <typeparam name="T">The type of value.</typeparam>
     /// <param name="expression">The value to return.</param>
     /// <returns>The parameter <paramref name="expression"/> by reference.</returns>
     public static ref readonly T LValue(in T expression) => ref expression;
