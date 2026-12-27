@@ -828,16 +828,16 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
         switch (value)
         {
             case not null when value.GetType().GetCustomAttributes().Any(IsChoiceAttribute): return value.ToString();
-            case nint or nuint or null or DictionaryEntry or DeconstructionCollection or IConvertible: return value;
+            case Type x: return x.ToString();
+            case Pointer x: return ToHexString(x);
+            case JsonNode x: return x.ToJsonString();
+            case Version x: return x.ToShortString();
+            case Exception { Message: var x }: return x;
 #if !NO_SYSTEM_MEMORY
             case Memory<char> m: return m.ToString();
             case ReadOnlyMemory<char> m: return m.ToString();
 #endif
-            case Type x: return x.ToString();
-            case Pointer x: return ToHexString(x);
-#if !NO_SYSTEM_MEMORY
-            case Version x: return x.ToShortString();
-#endif
+            case nint or nuint or null or DictionaryEntry or DeconstructionCollection or IConvertible: return value;
             case IDictionary x when DeconstructionDictionary.TryCollect(x, str, ref visit, out var dictionary, seen):
                 return Ok(dictionary, out any);
             case IDictionary: goto default;
@@ -943,14 +943,14 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
             true => "true",
             false => "false",
             DeconstructionCollection x => x.Simplify(),
-#if !NO_SYSTEM_MEMORY
+            Exception { Message: var x } => x,
+            JsonNode x => x.ToJsonString(),
             Version x => x.ToShortString(),
-#endif
             Pointer x => ToHexString(x),
-            Type x => x.ToString(),
             nuint x => x.ToHexString(),
             nint x => x.ToHexString(),
             string x => ToString(x),
+            Type x => x.ToString(),
             IConvertible => value,
             _ => ToString(value),
         };

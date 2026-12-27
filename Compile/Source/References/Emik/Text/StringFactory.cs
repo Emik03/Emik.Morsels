@@ -64,7 +64,11 @@ static partial class StringFactory
             return accumulator;
         }
 #endif
-        return expression?.Collapse().SplitSpanLines().Aggregate(prefix.ToBuilder(), Accumulator).Trim().ToString();
+        return expression?.Collapse()
+           .SplitSpanLines()
+           .Aggregate(new StringBuilder(prefix), Accumulator)
+           .Trim()
+           .ToString();
 #endif
     }
 
