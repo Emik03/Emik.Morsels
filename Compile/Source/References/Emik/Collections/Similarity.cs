@@ -3,7 +3,6 @@
 namespace Emik.Morsels;
 #if !NO_SYSTEM_MEMORY
 #pragma warning disable CS8500
-using static Span;
 
 /// <summary>Provides methods for determining similarity between two sequences.</summary>
 static partial class Similarity
@@ -27,7 +26,7 @@ static partial class Similarity
     public static double Jaro(this string? left, string? right, [InstantHandle] Func<char, char, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro similarity between two strings.</summary>
     /// <param name="left">The left-hand side.</param>
@@ -59,7 +58,7 @@ static partial class Similarity
     public static double JaroEmik(this string? left, string? right, [InstantHandle] Func<char, char, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroEmik(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        JaroEmik(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Emik similarity between two strings.</summary>
     /// <remarks><para>
@@ -98,7 +97,7 @@ static partial class Similarity
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroWinkler(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        JaroWinkler(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Winkler similarity between two strings.</summary>
     /// <remarks><para>
@@ -134,7 +133,7 @@ static partial class Similarity
     public static double Jaro<T>(this IList<T>? left, IList<T>? right, [InstantHandle] Func<T, T, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
@@ -175,7 +174,7 @@ static partial class Similarity
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
@@ -219,7 +218,7 @@ static partial class Similarity
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroWinkler(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        JaroWinkler(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Winkler similarity between two sequences.</summary>
     /// <remarks><para>
@@ -233,7 +232,7 @@ static partial class Similarity
     [Pure, ValueRange(0, 1)]
     public static double JaroWinkler<T>(this IList<T>? left, IList<T>? right, IEqualityComparer<T>? comparer) =>
         left.JaroWinkler(right, comparer is null ? null : comparer.Equals);
-
+#if NET9_0_OR_GREATER
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <param name="left">The left-hand side.</param>
@@ -269,22 +268,12 @@ static partial class Similarity
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double Jaro<T>(
+    public static double Jaro<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return Jaro(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
@@ -347,22 +336,12 @@ static partial class Similarity
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double JaroEmik<T>(
+    public static double JaroEmik<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return JaroEmik(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
@@ -429,22 +408,12 @@ static partial class Similarity
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double JaroWinkler<T>(
+    public static double JaroWinkler<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return JaroWinkler(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
 
     /// <summary>Calculates the Jaro-Winkler similarity between two sequences.</summary>
     /// <remarks><para>
@@ -463,7 +432,7 @@ static partial class Similarity
         [InstantHandle] Func<T, T, bool>? comparer = null
     ) =>
         left.ReadOnly().JaroWinkler(right, comparer);
-
+#endif
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <typeparam name="TItem">The type of item within the sequence.</typeparam>
@@ -480,8 +449,12 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        Jaro(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            Jaro(left, right, counter(left), counter(right), indexer, comparer);
 
     /// <summary>Calculates the Jaro similarity between two instances.</summary>
     /// <typeparam name="T">The type of instance.</typeparam>
@@ -501,8 +474,19 @@ static partial class Similarity
         [NonNegativeValue] int rightLength,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroInner(left, right, leftLength, rightLength, indexer, comparer ?? EqualityComparer<TItem>.Default.Equals);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroInner(
+                left,
+                right,
+                leftLength,
+                rightLength,
+                indexer,
+                comparer ?? EqualityComparer<TItem>.Default.Equals
+            );
 
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
@@ -524,8 +508,12 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroEmik(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroEmik(left, right, counter(left), counter(right), indexer, comparer);
 
     /// <summary>Calculates the Jaro-Emik similarity between two instances.</summary>
     /// <remarks><para>
@@ -550,6 +538,9 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
     {
         comparer ??= EqualityComparer<TItem>.Default.Equals;
 
@@ -583,8 +574,12 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroWinkler(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroWinkler(left, right, counter(left), counter(right), indexer, comparer);
 
     /// <summary>Calculates the Jaro-Winkler similarity between two instances.</summary>
     /// <remarks><para>
@@ -609,6 +604,9 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
     {
         comparer ??= EqualityComparer<TItem>.Default.Equals;
 
@@ -629,6 +627,10 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         int rightPreviousIndex = 0, transpositionCount = 0;
         double matchCount = 0;
@@ -661,18 +663,23 @@ static partial class Similarity
         [NonNegativeValue] int rightLength,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
-    ) =>
-        leftLength is 0 || rightLength is 0 ? leftLength is 0 && rightLength is 0 ? 1 : 0 :
-        leftLength is 1 && rightLength is 1 ? EqualsAt(left, right, 0, 0, comparer, indexer) ? 1 : 0 :
-        JaroAllocated(
-            rightLength <= MaxStackalloc ? stackalloc byte[rightLength] : new byte[rightLength],
-            left,
-            right,
-            leftLength,
-            rightLength,
-            indexer,
-            comparer
-        );
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            leftLength is 0 || rightLength is 0 ? leftLength is 0 && rightLength is 0 ? 1 : 0 :
+            leftLength is 1 && rightLength is 1 ? EqualsAt(left, right, 0, 0, comparer, indexer) ? 1 : 0 :
+            JaroAllocated(
+                rightLength <= 2048 ? stackalloc byte[rightLength] : new byte[rightLength],
+                left,
+                right,
+                leftLength,
+                rightLength,
+                indexer,
+                comparer
+            );
 
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue, NonNegativeValue]
     static int Next<T, TItem>(
@@ -688,6 +695,10 @@ static partial class Similarity
         [NonNegativeValue] ref double matchCount,
         [NonNegativeValue] ref int transpositionCount
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         for (var rightIndex = 0; rightIndex < rightLength; rightIndex++)
         {
@@ -717,10 +728,15 @@ static partial class Similarity
         [NonNegativeValue] int rightIndex,
         [InstantHandle] Func<TItem, TItem, bool> comparer,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer
-    ) =>
-        InBounds(aLen, bLen, leftIndex, rightIndex) &&
-        visited[rightIndex] is 0 &&
-        EqualsAt(leftLength, rightLength, leftIndex, rightIndex, comparer, indexer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            InBounds(aLen, bLen, leftIndex, rightIndex) &&
+            visited[rightIndex] is 0 &&
+            EqualsAt(leftLength, rightLength, leftIndex, rightIndex, comparer, indexer);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue]
     static bool EqualsAt<T, TItem>(
@@ -730,8 +746,13 @@ static partial class Similarity
         [NonNegativeValue] int rightIndex,
         [InstantHandle] Func<TItem, TItem, bool> comparer,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer
-    ) =>
-        comparer(indexer(left, leftIndex), indexer(right, rightIndex));
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            comparer(indexer(left, leftIndex), indexer(right, rightIndex));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue, ValueRange(0, 1)]
     static double Slice<T, TItem>(
@@ -742,6 +763,10 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var score = 0;
         var isLeftSmaller = leftLength < rightLength;
@@ -776,6 +801,10 @@ static partial class Similarity
         [NonNegativeValue] int i,
         [NonNegativeValue] int score
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var lower = -1;
 
@@ -797,6 +826,10 @@ static partial class Similarity
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var sharedLength = System.Math.Min(leftLength, rightLength);
 
@@ -867,31 +900,23 @@ static partial class Similarity
     static double JaroWinklerDistance([ValueRange(0, 1)] double jaroDistance, [NonNegativeValue] int prefixLength) =>
         jaroDistance + 0.1 * prefixLength * (1.0 - jaroDistance);
 
-    /// <summary>Represents a pointer with a length.</summary>
-    /// <remarks><para>The data is assumed to be already pinned.</para></remarks>
-    /// <param name="pointer">The pointer to the first element of the buffer.</param>
-    /// <param name="length">The number of elements in the buffer.</param>
-    [StructLayout(LayoutKind.Auto)]
-    readonly unsafe partial struct Fat<T>(void* pointer, [NonNegativeValue] int length)
-    {
-        /// <summary>Takes the element corresponding to the passed in index.</summary>
-        /// <remarks><para>No bounds check is performed. Going out of bounds is undefined behavior.</para></remarks>
-        /// <param name="i">The index to take.</param>
-        public T this[[NonNegativeValue] int i]
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-            get
-            {
-                System.Diagnostics.Debug.Assert((uint)i < (uint)length, "Index must be within bounds.");
-                return ((T*)pointer)[i];
-            }
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter(string x) => x.Length;
 
-        /// <summary>Gets the length.</summary>
-        public int Length
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining), NonNegativeValue, Pure] get => length;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter<T>(IList<T> x) => x.Count;
+#if NET9_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter<T>(ReadOnlySpan<T> x) => x.Length;
+#endif
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static char Indexer(string x, int i) => Indexer(x.AsSpan(), i);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static T Indexer<T>(IList<T> x, int i) => x[i];
+#if NET9_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static T Indexer<T>(ReadOnlySpan<T> x, int i) => x.UnsafelyIndex(i);
+#endif
 }
 #endif

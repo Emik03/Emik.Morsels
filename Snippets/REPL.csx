@@ -157,7 +157,6 @@ global using GeneratedSource = (string HintName, string Source);
 using static System.Runtime.CompilerServices.RuntimeHelpers;
 using static JetBrains.Annotations.CollectionAccessType;
 using static JetBrains.Annotations.CollectionAccessType;
-using static JetBrains.Annotations.CollectionAccessType;
 using static System.Security.Permissions.SecurityAction;
 using static System.Security.Permissions.SecurityPermissionFlag;
 using SecurityAction = System.Security.Permissions.SecurityAction;
@@ -1092,7 +1091,7 @@ public readonly partial struct Primes
         {
             if (typeof(T) == typeof(char))
                 return Unsafe.As<ReadOnlyMemory<ushort>, ReadOnlyMemory<T>>(
-                    ref Unsafe.AsRef(LValue(length.MemoryRange<ushort>()))
+                    ref Unsafe.AsRef(OnceMemoryManager<ReadOnlyMemory<ushort>>.LValue(length.MemoryRange<ushort>()))
                 );
             _ = Span(length);
             return new(s_values, 0, length);
@@ -1380,28 +1379,6 @@ public readonly partial struct Primes
         return Unsafe.As<T?, nuint>(ref _);
 #endif
     }
-    /// <summary>Creates a new <see cref="ReadOnlySpan{T}"/> of length 1 around the specified reference.</summary>
-    /// <typeparam name="T">The type of <paramref name="reference"/>.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static ReadOnlySpan<T> In<T>(in T reference) =>
-#if NET7_0_OR_GREATER
-        new(LValue(Unsafe.AsRef(reference)));
-#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.AsRef(reference), 1);
-#else
-        new([reference]);
-#endif
-    /// <summary>Creates a new reinterpreted <see cref="ReadOnlySpan{T}"/> over the specified reference.</summary>
-    /// <typeparam name="TFrom">The source type.</typeparam>
-    /// <typeparam name="TTo">The destination type.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    public static ReadOnlySpan<TTo> In<TFrom, TTo>(in TFrom reference)
-        where TFrom : struct
-        where TTo : struct =>
-        MemoryMarshal.Cast<TFrom, TTo>(In(reference));
     /// <summary>Converts the <see cref="Memory{T}"/> to the <see cref="ReadOnlyMemory{T}"/>.</summary>
     /// <typeparam name="T">The type of memory.</typeparam>
     /// <param name="memory">The memory to convert.</param>
@@ -1414,33 +1391,6 @@ public readonly partial struct Primes
     /// <returns>The <see cref="ReadOnlySpan{T}"/> of the parameter <paramref name="span"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static ReadOnlySpan<T> ReadOnly<T>(this Span<T> span) => span;
-    /// <summary>Creates a new <see cref="Span{T}"/> of length 1 around the specified reference.</summary>
-    /// <typeparam name="T">The type of <paramref name="reference"/>.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static Span<T> Ref<T>(ref T reference) =>
-#if NET7_0_OR_GREATER
-        new(ref reference);
-#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
-        MemoryMarshal.CreateSpan(ref reference, 1);
-#else
-        new([reference]);
-#endif
-    /// <summary>Creates a new reinterpreted <see cref="Span{T}"/> over the specified reference.</summary>
-    /// <typeparam name="TFrom">The source type.</typeparam>
-    /// <typeparam name="TTo">The destination type.</typeparam>
-    /// <param name="reference">A reference to data.</param>
-    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
-    public static Span<TTo> Ref<TFrom, TTo>(ref TFrom reference)
-        where TFrom : struct
-        where TTo : struct =>
-        MemoryMarshal.Cast<TFrom, TTo>(Ref(ref reference));
-    /// <summary>Turns the expression into an l-value.</summary>
-    /// <typeparam name="T">The type of value.</typeparam>
-    /// <param name="expression">The value to return.</param>
-    /// <returns>The parameter <paramref name="expression"/> by reference.</returns>
-    public static ref readonly T LValue<T>(in T expression) => ref expression;
     /// <summary>Separates the head from the tail of a <see cref="Memory{T}"/>.</summary>
     /// <typeparam name="T">The item in the collection.</typeparam>
     /// <param name="memory">The memory to split.</param>
@@ -2439,14 +2389,6 @@ public readonly partial struct Primes
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace
 /// <summary>Extension methods for iterating over a set of elements, or for generating new ones.</summary>
-    /// <summary>Upcasts or creates an <see cref="IList{T}"/>.</summary>
-    /// <typeparam name="T">The item in the collection.</typeparam>
-    /// <param name="iterable">The <see cref="IEnumerable{T}"/> to upcast or encapsulate.</param>
-    /// <returns>Itself as <see cref="IList{T}"/>, or collected.</returns>
-    [Pure]
-    [return: NotNullIfNotNull(nameof(iterable))]
-    public static T[]? ToArrayLazily<T>([InstantHandle] this IEnumerable<T>? iterable) =>
-        iterable is null ? null : iterable as T[] ?? [..iterable];
     /// <summary>Wraps the <see cref="IEnumerable{T}"/> in a known-size collection type.</summary>
     /// <remarks><para>The parameter <paramref name="count"/> is assumed to be correct.</para></remarks>
     /// <typeparam name="T">The item in the collection.</typeparam>
@@ -3216,6 +3158,26 @@ public readonly partial struct Bits<T>([ProvidesContext] T bits) :
     public static T? NthLast<T>(this scoped Span<T> span, [NonNegativeValue] int index) =>
         (uint)(index - 1) < (uint)span.Length ? span.UnsafelyIndex(span.Length - index) : default;
 #endif
+    /// <summary>Calculate the start offset and length of range object using a collection length.</summary>
+    /// <param name="range">The <see cref="Range"/> that contains the range of elements.</param>
+    /// <param name="length">
+    /// The length of the collection that the range will be used with.
+    /// <paramref name="length"/> has to be a positive value.
+    /// </param>
+    /// <param name="outOffset">The resulting offset.</param>
+    /// <param name="outLength">The resulting length.</param>
+    /// <returns>Whether the values are set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static bool TryGetOffsetAndLength(this Range range, int length, out int outOffset, out int outLength)
+    {
+        var startIndex = range.Start;
+        var start = startIndex.IsFromEnd ? length - startIndex.Value : startIndex.Value;
+        var endIndex = range.End;
+        var end = endIndex.IsFromEnd ? length - endIndex.Value : endIndex.Value;
+        outOffset = start;
+        outLength = end - start;
+        return unchecked((uint)end <= (uint)length && (uint)start <= (uint)end);
+    }
     [Pure]
     static Index IndexStart(Index index, int length) => index.IsFromEnd ? length - index.Value - 1 : index;
     [Pure]
@@ -3256,6 +3218,35 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
     /// <param name="value">The value to wrap.</param>
     /// <returns>The wrapped value.</returns>
     public static explicit operator OnceMemoryManager<T>(T value) => new(value);
+    /// <summary>Creates a new <see cref="ReadOnlySpan{T}"/> of length 1 around the specified reference.</summary>
+    /// <param name="reference">A reference to data.</param>
+    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    public static ReadOnlySpan<T> In(in T reference) =>
+#if NET7_0_OR_GREATER
+        new(LValue(reference));
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+        MemoryMarshal.CreateReadOnlySpan(ref Unsafe.AsRef(reference), 1);
+#else
+        new([reference]);
+#endif
+    /// <summary>Creates a new <see cref="Span{T}"/> of length 1 around the specified reference.</summary>
+    /// <param name="reference">A reference to data.</param>
+    /// <returns>The created span over the parameter <paramref name="reference"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    public static Span<T> Ref(ref T reference) =>
+#if NET7_0_OR_GREATER
+        new(ref reference);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+        MemoryMarshal.CreateSpan(ref reference, 1);
+#else
+        new([reference]);
+#endif
+    /// <summary>Turns the expression into an l-value.</summary>
+    /// <typeparam name="T">The type of value.</typeparam>
+    /// <param name="expression">The value to return.</param>
+    /// <returns>The parameter <paramref name="expression"/> by reference.</returns>
+    public static ref readonly T LValue(in T expression) => ref expression;
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
 #pragma warning disable IDISP010
@@ -3679,7 +3670,7 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
     /// <returns>The parameter <paramref name="str"/>.</returns>
     public static string Pop(this string str, Range range, out string popped)
     {
-        range.GetOffsetAndLength(str.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(str.Length);
         popped = str[range];
         return str.Remove(startIndex, length);
     }
@@ -3692,7 +3683,7 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
     /// <returns>The parameter <paramref name="str"/>.</returns>
     public static string Remove(this string str, Range range)
     {
-        range.GetOffsetAndLength(str.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(str.Length);
         return str.Remove(startIndex, length);
     }
     /// <summary>Removes the single character based on the index from the <see cref="StringBuilder"/>.</summary>
@@ -3723,12 +3714,13 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
     /// <returns>The parameter <paramref name="builder"/>.</returns>
     public static StringBuilder Pop(this StringBuilder builder, Range range, out string popped)
     {
-        range.GetOffsetAndLength(builder.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(builder.Length);
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
         static void CopyFromStringBuilder(Span<char> span, (StringBuilder Builder, int StartIndex) tuple)
         {
+            var (builder, startIndex) = tuple;
             for (var i = 0; i < span.Length; i++)
-                span[i] = tuple.Builder[i + tuple.StartIndex];
+                span[i] = builder[i + startIndex];
         }
         popped = string.Create(length, (builder, startIndex), CopyFromStringBuilder);
 #else
@@ -3748,7 +3740,7 @@ public sealed partial class OnceMemoryManager<T>(T value) : MemoryManager<T>, IE
     /// <returns>The parameter <paramref name="builder"/>.</returns>
     public static StringBuilder Remove(this StringBuilder builder, Range range)
     {
-        range.GetOffsetAndLength(builder.Length, out var startIndex, out var length);
+        var (startIndex, length) = range.GetOffsetAndLength(builder.Length);
         return builder.Remove(startIndex, length);
     }
 #if !NO_SYSTEM_MEMORY && !NETCOREAPP
@@ -5050,18 +5042,18 @@ public partial struct Bits<T>
     /// <a href="https://github.com/SGauvin/HsvConverter/blob/master/HsvConverter.cpp">SGauvin's HsvConverter</a>.
     /// </para></remarks>
     /// <param name="hue">The hue, generally ranging from <c>0</c> to <c>1529</c>.</param>
-    /// <param name="saturation">The saturation.</param>
-    /// <param name="value">The value.</param>
+    /// <param name="sat">The saturation.</param>
+    /// <param name="val">The value.</param>
     /// <returns>The RGB components of the HSV parameters.</returns>
-    public static (byte R, byte G, byte B) ToRgb(ushort hue, byte saturation = M, byte value = M) =>
+    public static (byte R, byte G, byte B) ToRgb(ushort hue, byte sat = M, byte val = M) =>
         (hue %= M * 6) switch
         {
-            < M => (value, (byte)(V(hue % M, saturation) * value / M), (byte)((M - saturation) * value / M)),
-            < M * 2 => ((byte)(V(M - hue % M, saturation) * value / M), value, (byte)((M - saturation) * value / M)),
-            < M * 3 => ((byte)((M - saturation) * value / M), value, (byte)(V(hue % M, saturation) * value / M)),
-            < M * 4 => ((byte)((M - saturation) * value / M), (byte)(V(M - hue % M, saturation) * value / M), value),
-            < M * 5 => ((byte)(V(hue % M, saturation) * value / M), (byte)((M - saturation) * value / M), value),
-            _ => (value, (byte)((M - saturation) * value / M), (byte)(V(M - hue % M, saturation) * value / M)),
+            < M => (val, (byte)(V(hue % M, sat) * val / M), (byte)((M - sat) * val / M)),
+            < M * 2 => ((byte)(V(M - hue % M, sat) * val / M), val, (byte)((M - sat) * val / M)),
+            < M * 3 => ((byte)((M - sat) * val / M), val, (byte)(V(hue % M, sat) * val / M)),
+            < M * 4 => ((byte)((M - sat) * val / M), (byte)(V(M - hue % M, sat) * val / M), val),
+            < M * 5 => ((byte)(V(hue % M, sat) * val / M), (byte)((M - sat) * val / M), val),
+            _ => (val, (byte)((M - sat) * val / M), (byte)(V(M - hue % M, sat) * val / M)),
         };
 #if NET7_0_OR_GREATER
     /// <summary>Converts the HSV values to RGB.</summary>
@@ -5070,13 +5062,13 @@ public partial struct Bits<T>
     /// <a href="https://github.com/SGauvin/HsvConverter/blob/master/HsvConverter.cpp">SGauvin's HsvConverter</a>.
     /// </para></remarks>
     /// <param name="hue">The hue, generally ranging from <c>0</c> to <c>1529</c>.</param>
-    /// <param name="saturation">The saturation.</param>
-    /// <param name="value">The value.</param>
+    /// <param name="sat">The saturation.</param>
+    /// <param name="val">The value.</param>
     /// <returns>The RGB components of the HSV parameters.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static (byte R, byte G, byte B) ToRgb<T>(this T hue, byte saturation = M, byte value = M)
+    public static (byte R, byte G, byte B) ToRgb<T>(this T hue, byte sat = M, byte val = M)
         where T : IComparisonOperators<T, T, bool>, IModulusOperators<T, T, T>, INumberBase<T> =>
-        ToRgb(ushort.CreateChecked(hue.Mod(T.CreateChecked(M * 6))), saturation, value);
+        ToRgb(ushort.CreateChecked(hue.Mod(T.CreateChecked(M * 6))), sat, val);
 #endif
 #if XNA
     /// <summary>Converts the HSV values to <see cref="Color"/>.</summary>
@@ -5936,51 +5928,6 @@ public partial struct Bits<T>
         where T : struct =>
         value is { } t ? FindPathToEmptyNullable(t, converter) : [];
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace
-/// <summary>A factory for creating iterator types that yield the same item forever.</summary>
-/// <typeparam name="T">The type of the item to yield.</typeparam>
-/// <param name="value">The item to use.</param>
-[StructLayout(LayoutKind.Auto)]
-public readonly partial struct Yes<T>([ProvidesContext] T value) : IEnumerable<T>, IEnumerator<T>
-{
-    /// <inheritdoc />
-    [CollectionAccess(Read), ProvidesContext, Pure]
-    public T Current => value;
-    /// <inheritdoc />
-    [CollectionAccess(Read), Pure]
-    object? IEnumerator.Current => value;
-    /// <summary>Implicitly calls the constructor.</summary>
-    /// <param name="value">The value to pass into the constructor.</param>
-    /// <returns>A new instance of <see cref="Yes{T}"/> with <paramref name="value"/> passed in.</returns>
-    [CollectionAccess(Read), Pure]
-    public static implicit operator Yes<T>([ProvidesContext] T value) => new(value);
-    /// <summary>Implicitly calls <see cref="Current"/>.</summary>
-    /// <param name="value">The value to call <see cref="Current"/>.</param>
-    /// <returns>The value that was passed in to this instance.</returns>
-    [CollectionAccess(Read), Pure]
-    public static implicit operator T(Yes<T> value) => value.Current;
-    /// <summary>Returns itself.</summary>
-    /// <remarks><para>Used to allow <see langword="foreach"/> to be used on <see cref="Yes{T}"/>.</para></remarks>
-    /// <returns>Itself.</returns>
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None), MustDisposeResource(false), Pure]
-    public Yes<T> GetEnumerator() => this;
-    /// <inheritdoc />
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None)]
-    void IDisposable.Dispose() { }
-    /// <inheritdoc />
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None)]
-    void IEnumerator.Reset() { }
-    /// <inheritdoc />
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None), Pure]
-    bool IEnumerator.MoveNext() => true;
-    /// <inheritdoc />
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None), MustDisposeResource(false), Pure]
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-    /// <inheritdoc />
-    [CollectionAccess(JetBrains.Annotations.CollectionAccessType.None), MustDisposeResource(false), Pure]
-    IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
-}
-// SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace EmptyNamespace
 /// <summary>Provides methods for creating combinations of items.</summary>
     /// <summary>Generates all combinations of the nested enumerable.</summary>
@@ -6694,7 +6641,7 @@ public enum KeyMods : ushort
         in SearchValues<T> separator
     )
         where T : IEquatable<T> =>
-        new(span, In(separator));
+        new(span, OnceMemoryManager<SearchValues<T>>.In(separator));
     /// <inheritdoc cref="SplitOn{T}(ReadOnlySpan{T}, ReadOnlySpan{T})"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static SplitSpan<T, SearchValues<T>, MatchAny> SplitOn<T>(
@@ -6708,7 +6655,7 @@ public enum KeyMods : ushort
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static SplitSpan<T, T, MatchOne> SplitOn<T>(this ReadOnlySpan<T> span, in T separator)
         where T : IEquatable<T> =>
-        new(span, In(separator));
+        new(span, OnceMemoryManager<T>.In(separator));
     /// <inheritdoc cref="SplitOn{T}(ReadOnlySpan{T}, ReadOnlySpan{T})"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static SplitSpan<T, T, MatchOne> SplitOn<T>(this Span<T> span, in T separator)
@@ -7211,9 +7158,7 @@ public readonly ref partial struct SplitSpan<TBody, TSeparator, TStrategy>(
         var e = GetEnumerator();
         if (!e.MoveNext())
             return "";
-        ICollection<TBody> ret = [];
-        foreach (var next in e.Current)
-            ret.Add(next);
+        ICollection<TBody> ret = [..e.Current];
         while (e.MoveNext())
         {
             foreach (var next in divider)
@@ -7271,9 +7216,7 @@ public readonly ref partial struct SplitSpan<TBody, TSeparator, TStrategy>(
     {
         if (GetEnumerator() is var e && !e.MoveNext())
             return [];
-        ICollection<TBody> ret = [];
-        foreach (var next in e.Current)
-            ret.Add(next);
+        ICollection<TBody> ret = [..e.Current];
         while (e.MoveNext())
         {
             foreach (var next in divider)
@@ -11357,45 +11300,6 @@ public partial struct SplitSpan<TBody, TSeparator, TStrategy>
         };
 #endif
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable once CheckNamespace
-#pragma warning disable CS8619
-/// <summary>Extension methods for improving nullability awareness for enumerables.</summary>
-    /// <summary>Annotates <c>ItemCanBeNullAttribute</c>.</summary>
-    /// <typeparam name="T">The type of item to adjust nullability.</typeparam>
-    /// <param name="iterable">The item to return with adjusted nullability.</param>
-    /// <returns>The parameter <paramref name="iterable"/>, with <c>ItemCanBeNullAttribute</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    [return: NotNullIfNotNull(nameof(iterable))]
-    public static IEnumerable<T?>? ItemCanBeNull<T>(this IEnumerable<T>? iterable) => iterable;
-    /// <summary>Annotates <c>ItemCanBeNullAttribute</c>.</summary>
-    /// <typeparam name="T">The type of item to adjust nullability.</typeparam>
-    /// <param name="iterator">The item to return with adjusted nullability.</param>
-    /// <returns>The parameter <paramref name="iterator"/>, with <c>ItemCanBeNullAttribute</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    [return: NotNullIfNotNull(nameof(iterator))]
-    public static IEnumerator<T?>? ItemCanBeNull<T>(this IEnumerator<T>? iterator) => iterator;
-    /// <summary>Annotates <c>ItemCanBeNullAttribute</c>.</summary>
-    /// <typeparam name="T">The type of item to adjust nullability.</typeparam>
-    /// <param name="collection">The item to return with adjusted nullability.</param>
-    /// <returns>The parameter <paramref name="collection"/>, with <c>ItemCanBeNullAttribute</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    [return: NotNullIfNotNull(nameof(collection))]
-    public static IReadOnlyCollection<T?>? ItemCanBeNull<T>(this IReadOnlyCollection<T>? collection) => collection;
-    /// <summary>Annotates <c>ItemCanBeNullAttribute</c>.</summary>
-    /// <typeparam name="T">The type of item to adjust nullability.</typeparam>
-    /// <param name="list">The item to return with adjusted nullability.</param>
-    /// <returns>The parameter <paramref name="list"/>, with <c>ItemCanBeNullAttribute</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    [return: NotNullIfNotNull(nameof(list))]
-    public static IReadOnlyList<T?>? ItemCanBeNull<T>(this IReadOnlyList<T>? list) => list;
-    /// <summary>Annotates <c>ItemCanBeNullAttribute</c>.</summary>
-    /// <typeparam name="T">The type of item to adjust nullability.</typeparam>
-    /// <param name="set">The item to return with adjusted nullability.</param>
-    /// <returns>The parameter <paramref name="set"/>, with <c>ItemCanBeNullAttribute</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    [return: NotNullIfNotNull(nameof(set))]
-    public static IReadOnlySet<T?>? ItemCanBeNull<T>(this IReadOnlySet<T>? set) => set;
-// SPDX-License-Identifier: MPL-2.0
 #if ROSLYN
 // ReSharper disable once CheckNamespace
 /// <summary>Strict value-based equality for symbol comparison.</summary>
@@ -12311,7 +12215,7 @@ public partial struct Bits<T>
     public static double Jaro(this string? left, string? right, [InstantHandle] Func<char, char, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro similarity between two strings.</summary>
     /// <param name="left">The left-hand side.</param>
     /// <param name="right">The right-hand side.</param>
@@ -12340,7 +12244,7 @@ public partial struct Bits<T>
     public static double JaroEmik(this string? left, string? right, [InstantHandle] Func<char, char, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroEmik(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        JaroEmik(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Emik similarity between two strings.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro(string, string, IEqualityComparer{char})"/>, but with a bias to common sub-slices.
@@ -12376,7 +12280,7 @@ public partial struct Bits<T>
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroWinkler(left, right, static x => x.Length, static (x, i) => x[i], comparer);
+        JaroWinkler(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Winkler similarity between two strings.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro(string, string, IEqualityComparer{char})"/>, but with a bias to common prefixes.
@@ -12409,7 +12313,7 @@ public partial struct Bits<T>
     public static double Jaro<T>(this IList<T>? left, IList<T>? right, [InstantHandle] Func<T, T, bool>? comparer) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <param name="left">The left-hand side.</param>
@@ -12447,7 +12351,7 @@ public partial struct Bits<T>
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        Jaro(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T}(IList{T}, IList{T}, IEqualityComparer{T})"/>, but with a bias to common sub-slices.
@@ -12488,7 +12392,7 @@ public partial struct Bits<T>
     ) =>
         ReferenceEquals(left, right) ? 1 :
         left is null || right is null ? 0 :
-        JaroWinkler(left, right, static x => x.Count, static (x, i) => x[i], comparer);
+        JaroWinkler(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Winkler similarity between two sequences.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T}(IList{T}, IList{T}, IEqualityComparer{T})"/>, but with a bias to common prefixes.
@@ -12501,6 +12405,7 @@ public partial struct Bits<T>
     [Pure, ValueRange(0, 1)]
     public static double JaroWinkler<T>(this IList<T>? left, IList<T>? right, IEqualityComparer<T>? comparer) =>
         left.JaroWinkler(right, comparer is null ? null : comparer.Equals);
+#if NET9_0_OR_GREATER
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <param name="left">The left-hand side.</param>
@@ -12534,22 +12439,12 @@ public partial struct Bits<T>
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double Jaro<T>(
+    public static double Jaro<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return Jaro(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <param name="left">The left-hand side.</param>
@@ -12608,22 +12503,12 @@ public partial struct Bits<T>
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double JaroEmik<T>(
+    public static double JaroEmik<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return JaroEmik(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T}(Span{T}, ReadOnlySpan{T}, Func{T, T, bool})"/>,
@@ -12686,22 +12571,12 @@ public partial struct Bits<T>
     /// <param name="comparer">The comparer to determine equality, or <see cref="EqualityComparer{T}.Default"/>.</param>
     /// <returns>Between 0.0 and 1.0 (higher value means more similar).</returns>
     [Pure, ValueRange(0, 1)]
-    public static unsafe double JaroWinkler<T>(
+    public static double JaroWinkler<T>(
         this scoped ReadOnlySpan<T> left,
         scoped ReadOnlySpan<T> right,
         [InstantHandle] Func<T, T, bool>? comparer = null
-    )
-    {
-        fixed (T* l = left)
-        fixed (T* r = right)
-            return JaroWinkler(
-                new Fat<T>(l, left.Length),
-                new(r, right.Length),
-                static x => x.Length,
-                static (x, i) => x[i],
-                comparer
-            );
-    }
+    ) =>
+        Jaro(left, right, Counter, Indexer, comparer);
     /// <summary>Calculates the Jaro-Winkler similarity between two sequences.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T}(Span{T}, ReadOnlySpan{T}, Func{T, T, bool})"/>,
@@ -12719,6 +12594,7 @@ public partial struct Bits<T>
         [InstantHandle] Func<T, T, bool>? comparer = null
     ) =>
         left.ReadOnly().JaroWinkler(right, comparer);
+#endif
     /// <summary>Calculates the Jaro similarity between two sequences.</summary>
     /// <typeparam name="T">The type of sequence.</typeparam>
     /// <typeparam name="TItem">The type of item within the sequence.</typeparam>
@@ -12735,8 +12611,12 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        Jaro(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            Jaro(left, right, counter(left), counter(right), indexer, comparer);
     /// <summary>Calculates the Jaro similarity between two instances.</summary>
     /// <typeparam name="T">The type of instance.</typeparam>
     /// <typeparam name="TItem">The type of item within the instance.</typeparam>
@@ -12755,8 +12635,19 @@ public partial struct Bits<T>
         [NonNegativeValue] int rightLength,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroInner(left, right, leftLength, rightLength, indexer, comparer ?? EqualityComparer<TItem>.Default.Equals);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroInner(
+                left,
+                right,
+                leftLength,
+                rightLength,
+                indexer,
+                comparer ?? EqualityComparer<TItem>.Default.Equals
+            );
     /// <summary>Calculates the Jaro-Emik similarity between two sequences.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T, TItem}(T, T, Func{T, int}, Func{T, int, TItem}, Func{TItem, TItem, bool})"/>,
@@ -12777,8 +12668,12 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroEmik(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroEmik(left, right, counter(left), counter(right), indexer, comparer);
     /// <summary>Calculates the Jaro-Emik similarity between two instances.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T, TItem}(T, T, int, int, Func{T, int, TItem}, Func{TItem, TItem, bool})"/>,
@@ -12802,6 +12697,9 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
     {
         comparer ??= EqualityComparer<TItem>.Default.Equals;
         var jaro = JaroInner(left, right, leftLength, rightLength, indexer, comparer);
@@ -12830,8 +12728,12 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int> counter,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
-    ) =>
-        JaroWinkler(left, right, counter(left), counter(right), indexer, comparer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
+        =>
+            JaroWinkler(left, right, counter(left), counter(right), indexer, comparer);
     /// <summary>Calculates the Jaro-Winkler similarity between two instances.</summary>
     /// <remarks><para>
     /// Like <see cref="Jaro{T, TItem}(T, T, int, int, Func{T, int, TItem}, Func{TItem, TItem, bool})"/>,
@@ -12855,6 +12757,9 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool>? comparer = null
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
     {
         comparer ??= EqualityComparer<TItem>.Default.Equals;
         var jaroDistance = JaroInner(left, right, leftLength, rightLength, indexer, comparer);
@@ -12872,6 +12777,10 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         int rightPreviousIndex = 0, transpositionCount = 0;
         double matchCount = 0;
@@ -12901,18 +12810,23 @@ public partial struct Bits<T>
         [NonNegativeValue] int rightLength,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
-    ) =>
-        leftLength is 0 || rightLength is 0 ? leftLength is 0 && rightLength is 0 ? 1 : 0 :
-        leftLength is 1 && rightLength is 1 ? EqualsAt(left, right, 0, 0, comparer, indexer) ? 1 : 0 :
-        JaroAllocated(
-            rightLength <= MaxStackalloc ? stackalloc byte[rightLength] : new byte[rightLength],
-            left,
-            right,
-            leftLength,
-            rightLength,
-            indexer,
-            comparer
-        );
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            leftLength is 0 || rightLength is 0 ? leftLength is 0 && rightLength is 0 ? 1 : 0 :
+            leftLength is 1 && rightLength is 1 ? EqualsAt(left, right, 0, 0, comparer, indexer) ? 1 : 0 :
+            JaroAllocated(
+                rightLength <= 2048 ? stackalloc byte[rightLength] : new byte[rightLength],
+                left,
+                right,
+                leftLength,
+                rightLength,
+                indexer,
+                comparer
+            );
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue, NonNegativeValue]
     static int Next<T, TItem>(
         scoped Span<byte> visited,
@@ -12927,6 +12841,10 @@ public partial struct Bits<T>
         [NonNegativeValue] ref double matchCount,
         [NonNegativeValue] ref int transpositionCount
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         for (var rightIndex = 0; rightIndex < rightLength; rightIndex++)
         {
@@ -12951,10 +12869,15 @@ public partial struct Bits<T>
         [NonNegativeValue] int rightIndex,
         [InstantHandle] Func<TItem, TItem, bool> comparer,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer
-    ) =>
-        InBounds(aLen, bLen, leftIndex, rightIndex) &&
-        visited[rightIndex] is 0 &&
-        EqualsAt(leftLength, rightLength, leftIndex, rightIndex, comparer, indexer);
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            InBounds(aLen, bLen, leftIndex, rightIndex) &&
+            visited[rightIndex] is 0 &&
+            EqualsAt(leftLength, rightLength, leftIndex, rightIndex, comparer, indexer);
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue]
     static bool EqualsAt<T, TItem>(
         T left,
@@ -12963,8 +12886,13 @@ public partial struct Bits<T>
         [NonNegativeValue] int rightIndex,
         [InstantHandle] Func<TItem, TItem, bool> comparer,
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer
-    ) =>
-        comparer(indexer(left, leftIndex), indexer(right, rightIndex));
+    )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
+        =>
+            comparer(indexer(left, leftIndex), indexer(right, rightIndex));
     [MethodImpl(MethodImplOptions.AggressiveInlining), MustUseReturnValue, ValueRange(0, 1)]
     static double Slice<T, TItem>(
         T left,
@@ -12974,6 +12902,10 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var score = 0;
         var isLeftSmaller = leftLength < rightLength;
@@ -13001,6 +12933,10 @@ public partial struct Bits<T>
         [NonNegativeValue] int i,
         [NonNegativeValue] int score
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var lower = -1;
         for (var j = 0; j < smallLength && i + j < bigLength; j++)
@@ -13019,6 +12955,10 @@ public partial struct Bits<T>
         [InstantHandle, RequireStaticDelegate(IsError = true)] Func<T, int, TItem> indexer,
         [InstantHandle] Func<TItem, TItem, bool> comparer
     )
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+        where TItem : allows ref struct
+#endif
     {
         var sharedLength = System.Math.Min(leftLength, rightLength);
         for (var sharedIndex = 0; sharedIndex < sharedLength; sharedIndex++)
@@ -13078,31 +13018,22 @@ public partial struct Bits<T>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure, ValueRange(0, 1)]
     static double JaroWinklerDistance([ValueRange(0, 1)] double jaroDistance, [NonNegativeValue] int prefixLength) =>
         jaroDistance + 0.1 * prefixLength * (1.0 - jaroDistance);
-    /// <summary>Represents a pointer with a length.</summary>
-    /// <remarks><para>The data is assumed to be already pinned.</para></remarks>
-    /// <param name="pointer">The pointer to the first element of the buffer.</param>
-    /// <param name="length">The number of elements in the buffer.</param>
-    [StructLayout(LayoutKind.Auto)]
-    readonly unsafe partial struct Fat<T>(void* pointer, [NonNegativeValue] int length)
-    {
-        /// <summary>Takes the element corresponding to the passed in index.</summary>
-        /// <remarks><para>No bounds check is performed. Going out of bounds is undefined behavior.</para></remarks>
-        /// <param name="i">The index to take.</param>
-        public T this[[NonNegativeValue] int i]
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-            get
-            {
-                System.Diagnostics.Debug.Assert((uint)i < (uint)length, "Index must be within bounds.");
-                return ((T*)pointer)[i];
-            }
-        }
-        /// <summary>Gets the length.</summary>
-        public int Length
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining), NonNegativeValue, Pure] get => length;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter(string x) => x.Length;
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter<T>(IList<T> x) => x.Count;
+#if NET9_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static int Counter<T>(ReadOnlySpan<T> x) => x.Length;
+#endif
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static char Indexer(string x, int i) => Indexer(x.AsSpan(), i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static T Indexer<T>(IList<T> x, int i) => x[i];
+#if NET9_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
+    static T Indexer<T>(ReadOnlySpan<T> x, int i) => x.UnsafelyIndex(i);
+#endif
 #endif
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable CheckNamespace EmptyNamespace RedundantCallerArgumentExpressionDefaultValue RedundantNameQualifier SuggestBaseTypeForParameter UseSymbolAlias
@@ -13956,24 +13887,6 @@ abstract partial class DeconstructionCollection([NonNegativeValue] int str) : IC
         };
 #endif
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace InvertIf
-/// <summary>Extension methods to force full enumerations.</summary>
-    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
-    /// <param name="iterable">The collection of items to go through one-by-one.</param>
-    public static void Enumerate([InstantHandle] this IEnumerable? iterable)
-    {
-        if (iterable is not null)
-            foreach (var _ in iterable) { }
-    }
-    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
-    /// <typeparam name="T">The type of iterator.</typeparam>
-    /// <param name="iterable">The collection of items to go through one-by-one.</param>
-    public static void Enumerate<T>([InstantHandle] this IEnumerable<T>? iterable)
-    {
-        if (iterable is not null)
-            foreach (var _ in iterable) { }
-    }
-// SPDX-License-Identifier: MPL-2.0
 // ReSharper disable CheckNamespace RedundantUsingDirective.Global
 /// <summary>Methods to read this assembly's manifest streams into common data structures.</summary>
     /// <summary>Reads the manifest resource as a sequence of bytes.</summary>
@@ -14733,48 +14646,6 @@ public abstract class FixedGenerator(
     [Pure]
     public static UnicodeCategory GetUnicodeCategory(this char c) => char.GetUnicodeCategory(c);
 // SPDX-License-Identifier: MPL-2.0
-// ReSharper disable CheckNamespace RedundantNameQualifier
-/// <summary>Implements a <see cref="GetOffsetAndLength"/> overload that doesn't rely on tuples.</summary>
-    /// <summary>Calculate the start offset and length of range object using a collection length.</summary>
-    /// <remarks><para>
-    /// For performance reasons, we don't validate the input length parameter against negative values.
-    /// It is expected Range will be used with collections which always have non negative length/count.
-    /// We validate the range is inside the length scope though.
-    /// </para></remarks>
-    /// <param name="range">The <see cref="Range"/> that contains the range of elements.</param>
-    /// <param name="length">
-    /// The length of the collection that the range will be used with.
-    /// <paramref name="length"/> has to be a positive value.
-    /// </param>
-    /// <param name="outOffset">The resulting offset.</param>
-    /// <param name="outLength">The resulting length.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void GetOffsetAndLength(this Range range, int length, out int outOffset, out int outLength)
-    {
-        if (!TryGetOffsetAndLength(range, length, out outOffset, out outLength))
-            throw new ArgumentOutOfRangeException(nameof(length));
-    }
-    /// <summary>Calculate the start offset and length of range object using a collection length.</summary>
-    /// <param name="range">The <see cref="Range"/> that contains the range of elements.</param>
-    /// <param name="length">
-    /// The length of the collection that the range will be used with.
-    /// <paramref name="length"/> has to be a positive value.
-    /// </param>
-    /// <param name="outOffset">The resulting offset.</param>
-    /// <param name="outLength">The resulting length.</param>
-    /// <returns>Whether the values are set.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
-    public static bool TryGetOffsetAndLength(this Range range, int length, out int outOffset, out int outLength)
-    {
-        var startIndex = range.Start;
-        var start = startIndex.IsFromEnd ? length - startIndex.Value : startIndex.Value;
-        var endIndex = range.End;
-        var end = endIndex.IsFromEnd ? length - endIndex.Value : endIndex.Value;
-        outOffset = start;
-        outLength = end - start;
-        return unchecked((uint)end <= (uint)length && (uint)start <= (uint)end);
-    }
-// SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace
 /// <summary>Provides methods to convert <see cref="IEnumerator{T}"/> to <see cref="IEnumerable{T}"/>.</summary>
     /// <summary>Collects <see cref="IComparer"/> and <see cref="IEqualityComparer"/> instances.</summary>
@@ -14831,6 +14702,23 @@ public abstract class FixedGenerator(
         public void Reset() => enumerator.Reset();
         /// <inheritdoc />
         public bool MoveNext() => enumerator.MoveNext();
+    }
+    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
+    /// <param name="iterable">The collection of items to go through one-by-one.</param>
+    public static void Enumerate([InstantHandle] this IEnumerable? iterable)
+    {
+        if (iterable is null)
+            return;
+        foreach (var _ in iterable) { }
+    }
+    /// <summary>Forces an enumeration, meant for enumerations that have side effects.</summary>
+    /// <typeparam name="T">The type of iterator.</typeparam>
+    /// <param name="iterable">The collection of items to go through one-by-one.</param>
+    public static void Enumerate<T>([InstantHandle] this IEnumerable<T>? iterable)
+    {
+        if (iterable is null)
+            return;
+        foreach (var _ in iterable) { }
     }
     /// <summary>Wraps the enumerator inside an <see cref="IEnumerable{T}"/>.</summary>
     /// <param name="enumerator">The enumerator to encapsulate.</param>
@@ -15118,20 +15006,19 @@ public partial struct Bits<T>
     /// <param name="many">The string to concatenate. Use prefixed dashes to trim <paramref name="one"/>.</param>
     /// <returns>The conjugation of all the parameters.</returns>
     [Pure]
-    public static string Conjugate(this int i, string one, string many = "s") =>
-        i is not 1 and not -1 &&
+    public static string Pluralize(this int i, string one, string many = "s") =>
 #if NET7_0_OR_GREATER
-        (many.AsSpan().IndexOfAnyExcept('-') is not -1 and var found ? found : 0)
+        Pluralize<int>(i, one, many);
 #else
-        System.Math.Min(many.TakeWhile(x => x is '-').Count(), one.Length)
-#endif
-        is var trim
+        i is not 1 and not -1 &&
+        System.Math.Min(many.TakeWhile(x => x is '-').Count(), one.Length) is var trim
             ? $"{i} {one[..^trim]}{many[trim..]}"
             : $"{i} {one}";
+#endif
 #if NET7_0_OR_GREATER
-    /// <inheritdoc cref="Conjugate(int, string, string)"/>
+    /// <inheritdoc cref="Pluralize"/>
     [Pure]
-    public static string Conjugate<T>(this T i, string one, string many = "s")
+    public static string Pluralize<T>(this T i, string one, string many = "s")
         where T : INumberBase<T>, IComparisonOperators<T, T, bool> =>
         (T.IsZero(i) || T.Abs(i) > T.One) && (many.AsSpan().IndexOfAnyExcept('-') is not -1 and var f ? f : 0) is var tr
             ? $"{i} {one[..^tr]}{many[tr..]}"
@@ -15245,17 +15132,11 @@ public partial struct Bits<T>
     [Pure]
     public static string Conjoin<T>([InstantHandle] this IEnumerable<T> values, string separator = ", ") =>
         $"{new StringBuilder().AppendMany(values, separator)}";
-    /// <summary>Converts the <see cref="Stopwatch"/> to its concise <see cref="string"/> representation.</summary>
-    /// <param name="stopwatch">The <see cref="Stopwatch"/> to convert.</param>
-    /// <returns>The <see cref="string"/> representation of <paramref name="stopwatch"/>.</returns>
-    [Pure]
-    public static string ToConciseString(this Stopwatch? stopwatch) =>
-        stopwatch is null ? "0" : ToConciseString(stopwatch.Elapsed);
     /// <summary>Converts the <see cref="TimeSpan"/> to its concise <see cref="string"/> representation.</summary>
     /// <param name="time">The <see cref="TimeSpan"/> to convert.</param>
     /// <returns>The <see cref="string"/> representation of <paramref name="time"/>.</returns>
     [Pure]
-    public static string ToConciseString(this TimeSpan time)
+    public static string ToShortString(this TimeSpan time)
     {
         var sign = time.Ticks < 0 ? "-" : "";
         var ticks = System.Math.Abs(time.Ticks);
@@ -15264,8 +15145,7 @@ public partial struct Bits<T>
             0 => "0",
             >= TimeSpan.TicksPerDay * 7 => $"{sign}{ticks / TimeSpan.TicksPerDay}d",
             >= TimeSpan.TicksPerDay => $"{sign}{ticks / TimeSpan.TicksPerDay
-            }d{ticks % TimeSpan.TicksPerDay / TimeSpan.TicksPerHour
-            }h",
+            }d{ticks % TimeSpan.TicksPerDay / TimeSpan.TicksPerHour}h",
             >= TimeSpan.TicksPerHour => $"{sign}{ticks / TimeSpan.TicksPerHour
             }h{ticks % TimeSpan.TicksPerHour / TimeSpan.TicksPerMinute
             }m{ticks % TimeSpan.TicksPerMinute / TimeSpan.TicksPerSecond}s",
@@ -15277,17 +15157,6 @@ public partial struct Bits<T>
             _ => $"{sign}{ticks / 10.0}µs",
         };
     }
-    /// <summary>Converts the <see cref="Version"/> to its concise <see cref="string"/> representation.</summary>
-    /// <param name="version">The <see cref="Version"/> to convert.</param>
-    /// <returns>The <see cref="string"/> representation of <paramref name="version"/>.</returns>
-    public static string ToConciseString(this Version version) =>
-        version switch
-        {
-            { Minor: <= 0, Build: <= 0, Revision: <= 0 } => $"v{version.Major}",
-            { Build: <= 0, Revision: <= 0 } => $"v{version.Major}.{version.Minor}",
-            { Revision: <= 0 } => $"v{version.Major}.{version.Minor}.{version.Build}",
-            _ => $"v{version.Major}.{version.Minor}.{version.Build}.{version.Revision}",
-        };
     /// <summary>Converts the value to a hex <see cref="string"/>.</summary>
     /// <remarks><para>The implementation is based on
     /// <a href="https://github.com/CommunityToolkit/dotnet/blob/7b53ae23dfc6a7fb12d0fc058b89b6e948f48448/src/CommunityToolkit.Diagnostics/Extensions/ValueTypeExtensions.cs#L44">
@@ -15313,10 +15182,8 @@ public partial struct Bits<T>
             for (int i = 0, j = sizeof(T) * 2; i < sizeof(T); i++, j -= 2)
             {
                 var b = ((byte*)&value)[i];
-                var low = b & 0x0f;
-                var high = (b & 0xf0) >> 4;
-                p[j + 1] = *(rh + low);
-                p[j] = *(rh + high);
+                p[j + 1] = *(rh + (b & 0x0f));
+                p[j] = *(rh + ((b & 0xf0) >> 4));
             }
         return new(p, 0, sizeof(T) * 2 + 2);
     }
