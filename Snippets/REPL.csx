@@ -158,7 +158,7 @@ using Substring = System.ReadOnlyMemory<char>;
 // SPDX-License-Identifier: MPL-2.0
 // ReSharper disable once CheckNamespace
 /// <summary>Provides extension methods to convert representations of text into destination types.</summary>
-// ReSharper disable RedundantNameQualifier
+// ReSharper disable OutParameterValueIsAlwaysDiscarded RedundantNameQualifier
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining), Pure]
     public static T? Parse<T>(this string? s) => Parse<T>(s, out _);
@@ -181,9 +181,9 @@ using Substring = System.ReadOnlyMemory<char>;
     public static T? Parse<T>(this scoped ReadOnlySpan<byte> s, out bool success) =>
         typeof(string) == typeof(T) && (success = true)
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
-            ? (T)(object)Encoding.UTF8.GetString(s)
+            ? (T)(object)System.Text.Encoding.UTF8.GetString(s)
 #else
-            ? (T)(object)Encoding.UTF8.GetString(s.ToArray())
+            ? (T)(object)System.Text.Encoding.UTF8.GetString(s.ToArray())
 #endif
             : FindTryParseFor<T>.WithByteSpan(s, out success);
     /// <inheritdoc cref="Parse{T}(string, out bool)"/>
